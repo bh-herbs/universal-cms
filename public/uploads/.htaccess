@@ -1,0 +1,5 @@
+# Загруженные файлы никогда не выполняются как скрипты.
+<FilesMatch "(?i)\.(php\d?|phtml|phar|pht|cgi|pl|py|sh)$">
+    Require all denied
+</FilesMatch>
+Options -ExecCGI -Indexes

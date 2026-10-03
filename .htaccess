@@ -1,0 +1,6 @@
+# Для хостинга, где корень сайта указывает на папку CMS, а не на public/.
+# Все запросы уходят в public/, поэтому .env, исходный код и storage снаружи недоступны.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>

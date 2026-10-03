@@ -1,58 +1,130 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Universal CMS
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Модульная CMS на Laravel и Filament для обычного PHP-хостинга. Ядро маленькое, всё остальное подключается модулями.
 
-## About Laravel
+- **Ядро:** пользователи и роли с правами, модули, темы, меню, медиафайлы, настройки, карта сайта, веб-установщик.
+- **Модули в комплекте:** «Страницы» (любую можно сделать главной) и «Блог» (рубрики, отложенная публикация, RSS).
+- **Тема по умолчанию:** чистый CSS без сборки и без JavaScript.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Требования к хостингу
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- PHP 8.3+ с расширениями pdo, mbstring, openssl, tokenizer, xml, ctype, json, fileinfo, zip, intl
+- MySQL 8+ или MariaDB 10.6+ (для небольших сайтов подойдёт SQLite)
+- Node.js, Redis, SSH и composer на сервере **не нужны**
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Установка на хостинг
 
-## Learning Laravel
+1. Возьмите архив `universal-cms-<версия>.zip` (собирается командой `scripts/build-release.sh` и уже содержит все зависимости).
+2. Загрузите и распакуйте его через файловый менеджер хостинга.
+3. Направьте домен на папку `public/`. Если хостинг этого не позволяет, оставьте корень сайта на папке CMS: файл `.htaccess` в корне сам перенаправит запросы в `public/`.
+4. Создайте базу данных в панели хостинга и откройте сайт в браузере. Мастер установки проверит хостинг, спросит доступ к базе и данные администратора.
+5. Админка находится по адресу `/admin`.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Установка из консоли (VPS, автоматизация): заполните `DB_*` в `.env` и выполните `php artisan cms:install`.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Устройство
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```
+app/Cms/                ядро: модули, темы, хуки, права, настройки, установщик
+app/Filament/           разделы админки ядра
+modules/{имя}/          модули
+themes/{имя}/           темы
+public/uploads/         загруженные файлы (без storage:link)
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+### Модуль
 
-## Contributing
+```
+modules/shop/
+  module.json             описание модуля (обязательно)
+  src/                    PHP-классы, пространство имён Modules\Shop\
+  src/Filament/Resources  разделы админки (подключаются автоматически)
+  src/Filament/Pages
+  src/Filament/Widgets
+  database/migrations     миграции (выполняются при включении модуля)
+  resources/views         шаблоны, доступны как shop::имя
+  routes/web.php          маршруты сайта
+  lang/                   переводы
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+`module.json`:
 
-## Code of Conduct
+```json
+{
+    "name": "shop",
+    "title": "Магазин",
+    "description": "Каталог и заказы",
+    "version": "1.0.0",
+    "requires": {
+        "cms": "^0.1",
+        "modules": { "pages": "^1.0" }
+    },
+    "provider": "Modules\\Shop\\ShopServiceProvider",
+    "permissions": {
+        "shop.manage": "Магазин"
+    }
+}
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Провайдер наследует `App\Cms\Modules\ModuleServiceProvider`. Стандартные папки он подключает сам, а свой код модуль добавляет в `bootModule()`:
 
-## Security Vulnerabilities
+```php
+class ShopServiceProvider extends ModuleServiceProvider
+{
+    public function bootModule(Hooks $hooks): void
+    {
+        $hooks->addFilter('sitemap.urls', fn (array $urls) => [...$urls, ['loc' => url('/shop')]]);
+    }
+}
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Раздел админки закрывается правом модуля: трейт `App\Cms\Filament\ChecksPermission` и свойство `protected static string $permission = 'shop.manage';`.
 
-## License
+Модули включают, отключают, удаляют и ставят из zip в админке (Система → Модули) или командой `php artisan cms:module {list|enable|disable|uninstall|install} {имя или путь к zip}`. Отключение сохраняет данные, удаление стирает таблицы модуля.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### Хуки
+
+| Хук | Тип | Для чего |
+|---|---|---|
+| `front.resolve` | фильтр | ответить на адрес сайта: `fn ($response, string $path) => $response ?? ...` |
+| `home.blocks` | фильтр | добавить блоки на стандартную главную темы |
+| `sitemap.urls` | фильтр | добавить адреса в `/sitemap.xml` |
+| `admin.settings.fields` | фильтр | добавить поля на страницу настроек |
+| `permissions` | фильтр | изменить список прав |
+| `content.html` | фильтр | обработать HTML страницы или записи перед выводом |
+| `install.menu_items` | фильтр | добавить пункты в главное меню при установке |
+| `cms.installed` | событие | создать стартовый контент при установке |
+| `module.enabled`, `module.disabled`, `module.uninstalled` | события | реакция на изменения модулей |
+
+### Тема
+
+```
+themes/my-theme/
+  theme.json              название, версия, места для меню ("menus")
+  views/layouts/app.blade.php
+  views/home.blade.php    главная, если в настройках не выбрана страница
+  views/404.blade.php
+  views/modules/blog/...  переопределение шаблонов модуля blog
+  assets/                 CSS, JS, картинки: {{ theme_asset('style.css') }}
+```
+
+Недостающие шаблоны берутся из темы `default`. Помощники для шаблонов: `cms_setting()`, `cms_menu('main')`, `cms_filter()`, `theme_asset()`.
+
+## Разработка
+
+```bash
+composer install
+cp .env.example .env && php artisan key:generate
+php artisan cms:install     # по умолчанию SQLite
+php artisan serve
+php artisan test
+scripts/build-release.sh    # архив для хостинга в build/
+```
+
+## Что дальше (по плану из recommendations.md)
+
+- Конструктор типов контента в админке
+- Мультиязычный контент
+- Ревизии и черновики изменений
+- Визуальный редактор страниц из блоков
+- Модули «Формы», «SEO», «Галерея», «Поиск», затем заморозка API модулей v1

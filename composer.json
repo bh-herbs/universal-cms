@@ -1,12 +1,17 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "universal-cms/universal-cms",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "description": "Универсальная модульная CMS на Laravel",
+    "keywords": [
+        "cms",
+        "laravel",
+        "modules"
+    ],
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "composer/semver": "^3.5",
         "filament/filament": "^5.9",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0"
@@ -25,7 +30,10 @@
             "App\\": "app/",
             "Database\\Factories\\": "database/factories/",
             "Database\\Seeders\\": "database/seeders/"
-        }
+        },
+        "files": [
+            "app/helpers.php"
+        ]
     },
     "autoload-dev": {
         "psr-4": {

@@ -1,0 +1,17 @@
+<article class="card">
+    @if ($post->coverUrl())
+        <a href="{{ $post->url() }}"><img src="{{ $post->coverUrl() }}" alt="{{ $post->title }}" loading="lazy"></a>
+    @endif
+    <div>
+        <p class="muted">
+            {{ $post->published_at->translatedFormat('j F Y') }}
+            @if ($post->category)
+                · <a href="{{ $post->category->url() }}">{{ $post->category->name }}</a>
+            @endif
+        </p>
+        <h2><a href="{{ $post->url() }}">{{ $post->title }}</a></h2>
+        @if ($post->excerpt)
+            <p>{{ $post->excerpt }}</p>
+        @endif
+    </div>
+</article>
