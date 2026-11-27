@@ -19,6 +19,7 @@
         .req li { padding: 3px 0; }
         .ok { color: #1a7f37; }
         .fail { color: #cf222e; }
+        .warning { background: #fff8c5; border: 1px solid #d4a72c66; color: #7d4e00; border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 14px; }
         .errors { background: #ffebe9; border: 1px solid #ff818266; color: #cf222e; border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; }
         button { margin-top: 24px; width: 100%; padding: 12px; border: 0; border-radius: 8px; background: #4f46e5; color: #fff; font: 600 16px system-ui, sans-serif; cursor: pointer; }
         button:disabled { background: #9ca3af; cursor: not-allowed; }
@@ -39,6 +40,10 @@
                 <li class="{{ $passed ? 'ok' : 'fail' }}">{{ $passed ? '✓' : '✗' }} {{ $name }}</li>
             @endforeach
         </ul>
+
+        @if ($phpWarning = \App\Cms\PhpSecurity::warning())
+            <div class="warning">{{ $phpWarning }}</div>
+        @endif
     </div>
 
     <form method="POST" action="{{ route('install.store') }}" class="box">

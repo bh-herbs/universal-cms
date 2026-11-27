@@ -10,7 +10,7 @@
     ],
     "license": "MIT",
     "require": {
-        "php": "^8.3",
+        "php": "^8.4",
         "composer/semver": "^3.5",
         "filament/filament": "^5.9",
         "laravel/framework": "^13.17",
@@ -89,7 +89,11 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
-        }
+        },
+        "platform": {
+            "php": "8.4.0"
+        },
+        "platform-check": false
     },
     "minimum-stability": "stable",
     "prefer-stable": true

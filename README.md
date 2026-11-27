@@ -8,7 +8,7 @@
 
 ## Требования к хостингу
 
-- PHP 8.3+ с расширениями pdo, mbstring, openssl, tokenizer, xml, ctype, json, fileinfo, zip, intl
+- PHP 8.4+ с расширениями pdo, mbstring, openssl, tokenizer, xml, ctype, json, fileinfo, zip, intl. Рекомендуются версии с исправлениями безопасности от 19 ноября 2026: 8.4.28+ или 8.5.13+ (установщик и админка предупредят, если версия старее)
 - MySQL 8+ или MariaDB 10.6+ (для небольших сайтов подойдёт SQLite)
 - Node.js, Redis, SSH и composer на сервере **не нужны**
 

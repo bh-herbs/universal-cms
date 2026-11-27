@@ -51,7 +51,8 @@ class Installer
     /** @return array<string, bool> требование => выполнено ли */
     public static function requirements(): array
     {
-        $requirements = ['PHP 8.3 или новее' => version_compare(PHP_VERSION, '8.3.0', '>=')];
+        $minimum = config('cms.php.minimum');
+        $requirements = ["PHP {$minimum} или новее (у вас ".PHP_VERSION.')' => version_compare(PHP_VERSION, $minimum, '>=')];
 
         foreach (['pdo', 'mbstring', 'openssl', 'tokenizer', 'xml', 'ctype', 'json', 'fileinfo', 'zip', 'intl'] as $extension) {
             $requirements["Расширение PHP {$extension}"] = extension_loaded($extension);

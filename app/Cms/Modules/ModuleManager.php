@@ -321,7 +321,8 @@ class ModuleManager
             File::ensureDirectoryExists($this->path);
             File::deleteDirectory($target);
 
-            if (! File::moveDirectory($root, $target)) {
+            // rename() не работает между разными дисками, тогда копируем.
+            if (! File::moveDirectory($root, $target) && ! File::copyDirectory($root, $target)) {
                 throw new RuntimeException('Не удалось скопировать файлы модуля');
             }
         } finally {

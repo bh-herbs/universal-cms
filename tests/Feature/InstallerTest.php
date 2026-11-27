@@ -44,7 +44,16 @@ class InstallerTest extends TestCase
     {
         $this->get('/')->assertRedirect(route('install.show'));
         $this->get('/admin')->assertRedirect(route('install.show'));
-        $this->get('/install')->assertOk()->assertSee('Установка CMS');
+        $this->get('/install')->assertOk()->assertSee('Установка CMS')->assertSee('PHP 8.4.0 или новее');
+    }
+
+    public function test_installer_warns_about_php_without_security_fixes(): void
+    {
+        config(['cms.php.secure' => [PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION => '99.0.0']]);
+        $this->get('/install')->assertOk()->assertSee('выпуска безопасности PHP');
+
+        config(['cms.php.secure' => [PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION => '1.0.0']]);
+        $this->get('/install')->assertOk()->assertDontSee('выпуска безопасности PHP');
     }
 
     public function test_installer_sets_up_site_with_sqlite(): void
