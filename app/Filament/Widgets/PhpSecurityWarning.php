@@ -17,7 +17,7 @@ class PhpSecurityWarning extends Widget
     protected static ?int $sort = -10;
 
     // Предупреждение должно быть видно сразу, без отложенной загрузки.
-    protected static bool $isLazy = false;
+    protected static ?bool $isLazyLoaded = false;
 
     public static function canView(): bool
     {
