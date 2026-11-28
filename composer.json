@@ -9,6 +9,13 @@
         "modules"
     ],
     "license": "MIT",
+    "authors": [
+        {
+            "name": "Бахтиёр",
+            "homepage": "https://github.com/tbmcompanygroup-bot",
+            "role": "Автор проекта"
+        }
+    ],
     "require": {
         "php": "^8.4",
         "composer/semver": "^3.5",

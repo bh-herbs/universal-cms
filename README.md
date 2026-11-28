@@ -133,6 +133,8 @@ scripts/build-release.sh    # архив для хостинга в build/
 
 Проект открытый, доработки приветствуются. Как настроить окружение и отправить pull request, написано в [CONTRIBUTING.md](CONTRIBUTING.md). Об уязвимостях сообщайте приватно, см. [SECURITY.md](SECURITY.md).
 
-## Лицензия
+## Автор и лицензия
+
+Автор проекта: Бахтиёр ([@tbmcompanygroup-bot](https://github.com/tbmcompanygroup-bot)).
 
 [MIT](LICENSE). Код можно свободно использовать, менять и распространять, в том числе в коммерческих проектах.
