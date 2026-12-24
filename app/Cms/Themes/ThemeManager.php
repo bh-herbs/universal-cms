@@ -2,10 +2,12 @@
 
 namespace App\Cms\Themes;
 
+use App\Cms\Locales;
 use App\Cms\Settings;
 
 /**
- * Темы лежат в папке themes/{имя}: theme.json, views/ (Blade-шаблоны) и assets/ (CSS, JS, картинки).
+ * Темы лежат в папке themes/{имя}: theme.json, views/ (Blade-шаблоны), assets/ (CSS, JS, картинки)
+ * и lang/ (переводы, необязательно).
  * Шаблоны активной темы доступны как theme::..., недостающие берутся из темы по умолчанию.
  * Тема может переопределить шаблоны модуля в views/modules/{модуль}.
  */
@@ -25,7 +27,17 @@ class ThemeManager
         foreach (glob($this->path.'/*/theme.json') ?: [] as $file) {
             $name = basename(dirname($file));
             $meta = json_decode((string) file_get_contents($file), true);
-            $themes[$name] = (is_array($meta) ? $meta : []) + ['title' => $name, 'version' => '0.0.0'];
+            $theme = (is_array($meta) ? $meta : []) + ['title' => $name, 'version' => '0.0.0'];
+            $texts = Locales::manifestTexts(dirname($file));
+            $translate = fn ($text) => is_string($text) ? $texts[$text] ?? $text : $text;
+
+            foreach (['title', 'description', 'menus'] as $key) {
+                if (isset($theme[$key])) {
+                    $theme[$key] = is_array($theme[$key]) ? array_map($translate, $theme[$key]) : $translate($theme[$key]);
+                }
+            }
+
+            $themes[$name] = $theme;
         }
 
         ksort($themes);
@@ -56,10 +68,29 @@ class ThemeManager
         ], 'is_dir')));
     }
 
+    /**
+     * Переводы шаблонов: lang/{язык}/*.php темы, в шаблоне __('theme-{имя}::файл.ключ').
+     * У каждой темы своё имя, потому что шаблоны темы по умолчанию работают и внутри другой темы.
+     *
+     * @return array<string, string> пространство имён => папка
+     */
+    public function langPaths(): array
+    {
+        $paths = [];
+
+        foreach ([$this->default, $this->active()] as $theme) {
+            if (is_dir($path = $this->path('lang', $theme))) {
+                $paths['theme-'.$theme] = $path;
+            }
+        }
+
+        return $paths;
+    }
+
     /** @return array<string, string> места для меню, которые объявляет тема в theme.json ("menus") */
     public function menuLocations(): array
     {
-        return $this->all()[$this->active()]['menus'] ?? ['main' => 'Главное меню'];
+        return $this->all()[$this->active()]['menus'] ?? ['main' => __('install.starter.main_menu')];
     }
 
     public function overridePath(string $module): ?string

@@ -17,11 +17,12 @@
         }
     ],
     "require": {
-        "php": "^8.4",
+        "php": "^8.4.1",
         "composer/semver": "^3.5",
         "filament/filament": "^5.9",
         "laravel/framework": "^13.17",
-        "laravel/tinker": "^3.0"
+        "laravel/tinker": "^3.0",
+        "symfony/html-sanitizer": "^7.4.27 || ^8.1.15"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
@@ -52,9 +53,7 @@
             "composer install",
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
             "@php artisan key:generate",
-            "@php artisan migrate --force",
-            "npm install --ignore-scripts",
-            "npm run build"
+            "@php artisan migrate --force"
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
@@ -98,9 +97,17 @@
             "php-http/discovery": true
         },
         "platform": {
-            "php": "8.4.0"
+            "php": "8.4.1"
         },
-        "platform-check": false
+        "platform-check": false,
+        "audit": {
+            "ignore": {
+                "PKSA-fzw3-cjhk-3239": {
+                    "apply": "block",
+                    "reason": "openspout 4 XLSX/ODS readers. Filament 5.12 needs openspout 4 and only uses it to write exports."
+                }
+            }
+        }
     },
     "minimum-stability": "stable",
     "prefer-stable": true

@@ -1,0 +1,11 @@
+{
+    "name": "search",
+    "title": "Search",
+    "description": "A search page for the site. It looks through pages, posts and the content of other modules.",
+    "version": "1.0.0",
+    "requires": {
+        "cms": "^0.1.2"
+    },
+    "provider": "Modules\\Search\\SearchServiceProvider",
+    "permissions": {}
+}

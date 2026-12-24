@@ -1,0 +1,47 @@
+<?php
+
+return [
+    'title' => 'Gallery',
+    'no_albums' => 'There are no albums yet.',
+    'no_photos' => 'There are no photos in the album yet.',
+    'count' => 'Photos: :count',
+    'photo' => 'Photo :number of :total',
+    'all' => 'All albums',
+    'close' => 'Close',
+    'previous' => 'Back',
+    'next' => 'Next',
+    'pages' => 'Pages of albums',
+    'statuses' => [
+        'draft' => 'Draft',
+        'published' => 'Published',
+    ],
+    'albums' => [
+        'title' => 'Gallery',
+        'singular' => 'album',
+        'name' => 'Title',
+        'slug' => 'Address',
+        'slug_hint' => 'The album opens at /gallery/address. To insert it into a page or a post: :code',
+        'shortcode' => 'Shortcode',
+        'description' => 'Description',
+        'status' => 'Status',
+        'open' => 'Open on the site',
+        'delete_hint' => 'The photos stay in Media.',
+    ],
+    'settings' => [
+        'strip' => 'Remove shooting data (EXIF, GPS) from the originals on upload',
+        'strip_hint' => 'The place, time and camera are cut out of the file, the quality and the rotation do not change. Works for photos uploaded into an album from now on. Photos already in Media are not changed.',
+    ],
+    'photos' => [
+        'not_cleaned' => 'Shooting data was not removed from some photos',
+        'not_cleaned_hint' => 'The files are saved as they are and may contain the place where the photo was taken. Save them as an ordinary JPEG and upload again.',
+        'title' => 'Photos',
+        'singular' => 'photo',
+        'caption' => 'Caption',
+        'file' => 'File',
+        'files' => 'Photos',
+        'upload' => 'Upload photos',
+        'choose' => 'Choose from media',
+        'added' => 'Photos added: :count',
+        'delete_hint' => 'The photo is removed from the album, the file stays in Media.',
+    ],
+];

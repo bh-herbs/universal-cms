@@ -1,0 +1,81 @@
+{
+    "name": "landing",
+    "title": "Landing",
+    "version": "1.0.0",
+    "description": "One page for a small business: offer, benefits, works, contacts. Plain CSS, light and dark.",
+    "menus": { "footer": "Footer menu" },
+    "settings": [
+        {
+            "title": "First screen",
+            "fields": [
+                { "name": "hero_title", "type": "text", "label": "Heading", "hint": "Empty: the name of the site." },
+                { "name": "hero_text", "type": "textarea", "label": "Text", "hint": "Empty: the description of the site." },
+                { "name": "button_label", "type": "text", "label": "Button text", "max": 40 },
+                { "name": "button_url", "type": "url", "label": "Button link", "hint": "Empty: the button leads to the contacts on this page." },
+                { "name": "hero_image", "type": "image", "label": "Picture" },
+                { "name": "hero_image_alt", "type": "text", "label": "Description of the picture", "hint": "For people who cannot see it." }
+            ]
+        },
+        {
+            "title": "Benefits",
+            "fields": [
+                { "name": "benefits_title", "type": "text", "label": "Heading" },
+                {
+                    "name": "benefits",
+                    "type": "list",
+                    "label": "Benefits",
+                    "max": 3,
+                    "fields": [
+                        { "name": "title", "type": "text", "label": "Title", "max": 100 },
+                        { "name": "text", "type": "textarea", "label": "Text", "max": 300 }
+                    ]
+                }
+            ]
+        },
+        {
+            "title": "Works",
+            "fields": [
+                { "name": "works_title", "type": "text", "label": "Heading" },
+                { "name": "works_block", "type": "shortcode", "label": "Block", "hint": "The shortcode of an album, for example [gallery works]." }
+            ]
+        },
+        {
+            "title": "Trust",
+            "fields": [
+                {
+                    "name": "facts",
+                    "type": "list",
+                    "label": "Facts in numbers",
+                    "max": 4,
+                    "fields": [
+                        { "name": "value", "type": "text", "label": "Number", "max": 20 },
+                        { "name": "label", "type": "text", "label": "Caption", "max": 100 }
+                    ]
+                },
+                {
+                    "name": "reviews",
+                    "type": "list",
+                    "label": "Reviews",
+                    "max": 6,
+                    "hint": "Only real reviews, with the permission of their authors.",
+                    "fields": [
+                        { "name": "author", "type": "text", "label": "Author", "max": 100 },
+                        { "name": "text", "type": "textarea", "label": "Text", "max": 600 }
+                    ]
+                }
+            ]
+        },
+        {
+            "title": "Contacts",
+            "fields": [
+                { "name": "contact_title", "type": "text", "label": "Heading" },
+                { "name": "contact_text", "type": "textarea", "label": "Text" },
+                { "name": "contact_block", "type": "shortcode", "label": "Block", "hint": "The shortcode of a form, for example [form contact]." },
+                { "name": "phone", "type": "text", "label": "Phone", "max": 50 },
+                { "name": "email", "type": "text", "label": "Email", "max": 100 },
+                { "name": "address", "type": "text", "label": "Address" },
+                { "name": "hours", "type": "text", "label": "Working hours" }
+            ]
+        }
+    ]
+}

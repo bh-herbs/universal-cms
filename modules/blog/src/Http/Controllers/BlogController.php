@@ -2,6 +2,8 @@
 
 namespace Modules\Blog\Http\Controllers;
 
+use App\Cms\Alternates;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
 use Modules\Blog\Models\Category;
@@ -17,9 +19,16 @@ class BlogController
         ]);
     }
 
-    public function category(string $slug): View
+    public function category(string $slug): View|RedirectResponse
     {
-        $category = Category::query()->where('slug', $slug)->firstOrFail();
+        $category = Category::query()->whereAddress($slug)->first() ?? Category::query()->where('slug', $slug)->firstOrFail();
+        $category->inCurrentLanguage();
+        app(Alternates::class)->set($category);
+
+        // Рубрику перевели, а ссылка осталась со старым адресом.
+        if ($category->slug !== $slug) {
+            return redirect($category->url());
+        }
 
         return view('blog::index', [
             'posts' => $this->posts()->whereBelongsTo($category)->paginate($this->perPage()),
@@ -27,9 +36,16 @@ class BlogController
         ]);
     }
 
-    public function show(string $slug): View
+    public function show(string $slug): View|RedirectResponse
     {
-        $post = Post::query()->published()->with('category', 'author')->where('slug', $slug)->firstOrFail();
+        $find = fn () => Post::query()->published()->with('category', 'author')->whereAddress($slug)->first();
+        $post = $find();
+
+        if (! $post) {
+            return Post::elsewhere($find) ?? abort(404);
+        }
+
+        app(Alternates::class)->set($post);
 
         return view('blog::show', ['post' => $post]);
     }

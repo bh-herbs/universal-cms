@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Media;
 
 use App\Cms\Filament\ChecksPermission;
+use App\Cms\UploadLimit;
 use App\Filament\Resources\Media\Pages\CreateMedia;
 use App\Filament\Resources\Media\Pages\EditMedia;
 use App\Filament\Resources\Media\Pages\ListMedia;
@@ -33,19 +34,15 @@ class MediaResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPhoto;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Контент';
+    protected static string|UnitEnum|null $navigationGroup = 'Content';
 
     protected static ?int $navigationSort = 90;
 
-    protected static ?string $modelLabel = 'файл';
-
-    protected static ?string $pluralModelLabel = 'Медиафайлы';
-
     protected static ?string $recordTitleAttribute = 'name';
 
-    /** Разрешённые типы файлов: исполняемые файлы на сайт загрузить нельзя. */
+    /** Разрешённые типы файлов: исполняемые файлы и SVG на сайт загрузить нельзя. */
     protected const ACCEPTED_TYPES = [
-        'image/*', 'video/*', 'audio/*',
+        ...Media::IMAGE_TYPES, 'video/*', 'audio/*',
         'application/pdf', 'text/plain', 'text/csv',
         'application/zip', 'application/x-zip-compressed',
         'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -53,22 +50,32 @@ class MediaResource extends Resource
         'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
     ];
 
+    public static function getModelLabel(): string
+    {
+        return __('admin.media.singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('admin.media.plural');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema
             ->components([
                 FileUpload::make('path')
-                    ->label('Файл')
+                    ->label(__('admin.media.file'))
                     ->disk('uploads')
                     ->directory(fn () => 'media/'.date('Y/m'))
                     ->visibility('public')
                     ->storeFileNamesIn('name')
                     ->acceptedFileTypes(static::ACCEPTED_TYPES)
-                    ->maxSize(20 * 1024)
+                    ->helperText(UploadLimit::hint())
                     ->required()
                     ->columnSpanFull(),
                 TextInput::make('alt')
-                    ->label('Описание (alt) для изображений')
+                    ->label(__('admin.media.alt'))
                     ->maxLength(255),
             ]);
     }
@@ -79,15 +86,15 @@ class MediaResource extends Resource
             ->columns([
                 ImageColumn::make('path')->label('')->disk('uploads')->square()
                     ->getStateUsing(fn (Media $record) => $record->isImage() ? $record->path : null),
-                TextColumn::make('name')->label('Имя')->searchable(),
-                TextColumn::make('mime_type')->label('Тип'),
-                TextColumn::make('size')->label('Размер')->formatStateUsing(fn ($state) => Number::fileSize((int) $state)),
-                TextColumn::make('created_at')->label('Загружен')->dateTime('d.m.Y H:i')->sortable(),
+                TextColumn::make('name')->label(__('admin.media.name'))->searchable(),
+                TextColumn::make('mime_type')->label(__('admin.media.type')),
+                TextColumn::make('size')->label(__('admin.media.size'))->formatStateUsing(fn ($state) => Number::fileSize((int) $state)),
+                TextColumn::make('created_at')->label(__('admin.media.uploaded'))->dateTime(__('admin.formats.datetime'))->sortable(),
             ])
             ->defaultSort('created_at', 'desc')
             ->recordActions([
                 Action::make('copyUrl')
-                    ->label('Ссылка')
+                    ->label(__('admin.media.link'))
                     ->icon(Heroicon::OutlinedLink)
                     ->url(fn (Media $record) => $record->url(), shouldOpenInNewTab: true),
                 EditAction::make(),

@@ -5,6 +5,7 @@ namespace App\Cms;
 use App\Cms\Install\Installer;
 use App\Models\Setting;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
@@ -27,16 +28,42 @@ class Settings
         }
 
         try {
-            return $this->values = Cache::rememberForever(self::CACHE_KEY, fn () => Setting::query()->pluck('value', 'key')->all());
+            // Язык сайта нужен раньше, чем Laravel привязывает модели к базе, поэтому берём таблицу напрямую.
+            return $this->values = Cache::rememberForever(self::CACHE_KEY, fn () => DB::table((new Setting)->getTable())
+                ->pluck('value', 'key')
+                ->map(fn ($value) => json_decode((string) $value, true))
+                ->all());
         } catch (Throwable) {
             // База недоступна: показываем сайт с настройками по умолчанию.
             return [];
         }
     }
 
+    /** Язык страницы, если он не основной: настройки с переводом отдаём на нём. */
+    protected ?string $language = null;
+
+    public function useLanguage(?string $language): void
+    {
+        $this->language = $language;
+    }
+
+    /** Под каким ключом лежит перевод настройки. */
+    public static function translatedKey(string $key, string $language): string
+    {
+        return $key.'@'.$language;
+    }
+
     public function get(string $key, mixed $default = null): mixed
     {
-        return $this->all()[$key] ?? $default;
+        $value = $this->all()[$key] ?? null;
+        $translated = $this->language === null ? null : $this->all()[self::translatedKey($key, $this->language)] ?? null;
+
+        // Настройки темы лежат одним массивом: переводим только те поля, которые заполнены.
+        if (is_array($value) && is_array($translated)) {
+            return array_filter($translated, fn ($item) => filled($item)) + $value;
+        }
+
+        return (filled($translated) ? $translated : $value) ?? $default;
     }
 
     /** @param  array<string, mixed>  $values */

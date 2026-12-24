@@ -1,0 +1,69 @@
+{
+    "name": "corporate",
+    "title": "Corporate",
+    "version": "1.0.0",
+    "description": "A company site: services, about, news, contacts with a form. Plain CSS, light and dark.",
+    "menus": { "main": "Main menu", "footer": "Footer menu" },
+    "settings": [
+        {
+            "title": "First screen",
+            "fields": [
+                { "name": "hero_title", "type": "text", "label": "Heading", "hint": "Empty: the name of the site." },
+                { "name": "hero_text", "type": "textarea", "label": "Text", "hint": "Empty: the description of the site." },
+                { "name": "button_label", "type": "text", "label": "Button text", "max": 40 },
+                { "name": "button_url", "type": "url", "label": "Button link", "hint": "Empty: the button leads to the contacts on this page." },
+                { "name": "hero_image", "type": "image", "label": "Picture" },
+                { "name": "hero_image_alt", "type": "text", "label": "Description of the picture", "hint": "For people who cannot see it." }
+            ]
+        },
+        {
+            "title": "Services",
+            "fields": [
+                { "name": "services_title", "type": "text", "label": "Heading" },
+                { "name": "services_text", "type": "textarea", "label": "Text" },
+                {
+                    "name": "services",
+                    "type": "list",
+                    "label": "Services",
+                    "max": 12,
+                    "fields": [
+                        { "name": "title", "type": "text", "label": "Title", "max": 100 },
+                        { "name": "text", "type": "textarea", "label": "Text", "max": 400 },
+                        { "name": "url", "type": "url", "label": "Link" }
+                    ]
+                }
+            ]
+        },
+        {
+            "title": "About the company",
+            "fields": [
+                { "name": "about_title", "type": "text", "label": "Heading" },
+                { "name": "about_text", "type": "textarea", "label": "Text", "max": 3000 },
+                { "name": "about_image", "type": "image", "label": "Picture" },
+                { "name": "about_image_alt", "type": "text", "label": "Description of the picture", "hint": "For people who cannot see it." },
+                {
+                    "name": "facts",
+                    "type": "list",
+                    "label": "Facts in numbers",
+                    "max": 4,
+                    "fields": [
+                        { "name": "value", "type": "text", "label": "Number", "max": 20 },
+                        { "name": "label", "type": "text", "label": "Caption", "max": 100 }
+                    ]
+                }
+            ]
+        },
+        {
+            "title": "Contacts",
+            "fields": [
+                { "name": "contact_title", "type": "text", "label": "Heading" },
+                { "name": "contact_text", "type": "textarea", "label": "Text" },
+                { "name": "contact_block", "type": "shortcode", "label": "Block", "hint": "The shortcode of a form, for example [form contact]." },
+                { "name": "phone", "type": "text", "label": "Phone", "max": 50 },
+                { "name": "email", "type": "text", "label": "Email", "max": 100 },
+                { "name": "address", "type": "text", "label": "Address" },
+                { "name": "hours", "type": "text", "label": "Working hours" }
+            ]
+        }
+    ]
+}

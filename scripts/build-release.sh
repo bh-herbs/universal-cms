@@ -8,7 +8,7 @@ VERSION="$(grep -oP "'version' => '\K[^']+" "$ROOT/config/cms.php")"
 BUILD="$ROOT/build/universal-cms"
 ZIP="$ROOT/build/universal-cms-$VERSION.zip"
 
-rm -rf "$ROOT/build"
+rm -rf "$BUILD" "$ZIP"
 mkdir -p "$BUILD"
 
 tar -C "$ROOT" -cf - \
@@ -18,8 +18,9 @@ tar -C "$ROOT" -cf - \
     --exclude='./storage/framework/sessions/*' --exclude='./storage/framework/views/*' \
     --exclude='./storage/framework/cache/data/*' --exclude='./storage/app/private/*' \
     --exclude='./storage/app/tmp' --exclude='./public/uploads' \
-    --exclude='./bootstrap/cache/*.php' --exclude='./phpunit.xml' --exclude='./scripts' \
+    --exclude='./bootstrap/cache/*.php' --exclude='./phpunit.xml' --exclude='./scripts' --exclude='./docs' \
     --exclude='./.phpunit.result.cache' \
+    --exclude='./docker' --exclude='./docker-compose*.yml' --exclude='./.dockerignore' \
     . | tar -C "$BUILD" -xf -
 
 mkdir -p "$BUILD/public/uploads"
@@ -33,6 +34,17 @@ php artisan filament:assets --quiet
 find vendor -name .git -type d -prune -exec rm -rf {} +
 # .env создаётся автоматически при первом запуске artisan, в архив он попасть не должен.
 rm -f .env bootstrap/cache/*.php
+
+# По этим суммам обновление находит файлы CMS, которые владелец сайта правил сам. vendor и storage не нужны.
+php -r '
+    $files = [];
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(".", FilesystemIterator::SKIP_DOTS)) as $file) {
+        $path = substr($file->getPathname(), 2);
+        preg_match("#^(vendor|storage|bootstrap/cache|public/uploads)/#", $path) || $files[$path] = md5_file($path);
+    }
+    ksort($files);
+    file_put_contents("release.json", json_encode(["version" => $argv[1], "files" => $files], JSON_UNESCAPED_SLASHES));
+' "$VERSION"
 
 cd "$ROOT/build"
 zip -qr "$ZIP" universal-cms

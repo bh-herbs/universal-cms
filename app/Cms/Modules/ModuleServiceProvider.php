@@ -37,6 +37,12 @@ class ModuleServiceProvider extends ServiceProvider
 
     final public function boot(): void
     {
+        // Ошибка одного модуля не должна ронять сайт: менеджер запишет её в лог и покажет в админке.
+        $this->app->make(ModuleManager::class)->isolate($this->module, $this->bootStandardParts(...));
+    }
+
+    private function bootStandardParts(): void
+    {
         $module = $this->module;
 
         if (is_dir($migrations = $module->path('database/migrations'))) {

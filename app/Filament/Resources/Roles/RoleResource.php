@@ -29,31 +29,37 @@ class RoleResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Система';
-
-    protected static ?string $modelLabel = 'роль';
-
-    protected static ?string $pluralModelLabel = 'Роли';
+    protected static string|UnitEnum|null $navigationGroup = 'System';
 
     protected static ?string $recordTitleAttribute = 'label';
+
+    public static function getModelLabel(): string
+    {
+        return __('admin.roles.singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('admin.roles.plural');
+    }
 
     public static function form(Schema $schema): Schema
     {
         return $schema
             ->components([
                 TextInput::make('label')
-                    ->label('Название')
+                    ->label(__('admin.roles.label'))
                     ->required()
                     ->maxLength(255),
                 TextInput::make('name')
-                    ->label('Системное имя')
+                    ->label(__('admin.roles.name'))
                     ->required()
                     ->alphaDash()
                     ->unique(ignoreRecord: true)
                     ->disabled(fn (?Role $record) => $record?->name === 'admin'),
                 CheckboxList::make('permissions')
-                    ->label('Права')
-                    ->options(fn () => [Role::ALL => 'Полный доступ (все права)'] + app(Permissions::class)->all())
+                    ->label(__('admin.roles.permissions'))
+                    ->options(fn () => [Role::ALL => __('admin.roles.all')] + app(Permissions::class)->all())
                     ->columns(2)
                     ->columnSpanFull()
                     ->default([]),
@@ -64,9 +70,9 @@ class RoleResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('label')->label('Название')->searchable(),
-                TextColumn::make('name')->label('Системное имя'),
-                TextColumn::make('users_count')->label('Пользователей')->counts('users'),
+                TextColumn::make('label')->label(__('admin.roles.label'))->searchable(),
+                TextColumn::make('name')->label(__('admin.roles.name')),
+                TextColumn::make('users_count')->label(__('admin.roles.users'))->counts('users'),
             ])
             ->recordActions([
                 EditAction::make(),

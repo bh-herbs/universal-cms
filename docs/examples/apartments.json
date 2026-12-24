@@ -1,0 +1,31 @@
+{
+    "format": "universal-cms/content-type",
+    "version": 1,
+    "key": "apartments",
+    "slug": "apartments",
+    "title": "Apartments",
+    "singular": "Apartment",
+    "icon": "building-office",
+    "has_archive": true,
+    "per_page": 12,
+    "home_count": 3,
+    "fields": [
+        { "key": "photo", "type": "image", "label": "Photo", "required": true, "list": true },
+        { "key": "price", "type": "number", "label": "Price", "required": true, "filter": true, "list": true, "settings": { "unit": "USD", "min": 0 } },
+        { "key": "floor", "type": "number", "label": "Floor", "filter": true },
+        {
+            "key": "district",
+            "type": "select",
+            "label": "District",
+            "filter": true,
+            "list": true,
+            "settings": {
+                "options": [
+                    { "value": "yunusabad", "label": "Yunusabad" },
+                    { "value": "chilanzar", "label": "Chilanzar" }
+                ]
+            }
+        },
+        { "key": "about", "type": "html", "label": "Description" }
+    ]
+}

@@ -2,6 +2,7 @@
 
 @section('title', $page->meta_title ?: $page->title)
 @section('meta_description', (string) $page->meta_description)
+@section('canonical', $page->url())
 
 @section('content')
     <article class="content">

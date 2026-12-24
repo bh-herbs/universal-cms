@@ -1,5 +1,6 @@
 <?php
 
+use App\Cms\Subfolder;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 
@@ -12,6 +13,8 @@ if (file_exists($maintenance = __DIR__.'/../storage/framework/maintenance.php'))
 
 // Register the Composer autoloader...
 require __DIR__.'/../vendor/autoload.php';
+
+$_SERVER = Subfolder::fixServer($_SERVER);
 
 // Bootstrap Laravel and handle the request...
 /** @var Application $app */

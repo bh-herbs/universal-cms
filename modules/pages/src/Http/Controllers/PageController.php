@@ -2,6 +2,7 @@
 
 namespace Modules\Pages\Http\Controllers;
 
+use App\Cms\Alternates;
 use Modules\Pages\Models\Page;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -21,11 +22,17 @@ class PageController
 
             $query->whereKey($homeId);
         } else {
-            $query->where('slug', $path);
+            $query->whereAddress($path);
         }
 
         $page = $query->first();
 
-        return $page ? response()->view('pages::show', ['page' => $page]) : null;
+        if (! $page) {
+            return $path === '' ? null : Page::elsewhere(fn () => Page::query()->published()->whereAddress($path)->first());
+        }
+
+        app(Alternates::class)->set($page);
+
+        return response()->view('pages::show', ['page' => $page]);
     }
 }

@@ -32,6 +32,9 @@ class ModuleManager
     /** @var array<string, true> */
     protected array $registered = [];
 
+    /** @var array<string, string> модули, которые не удалось загрузить: имя => причина */
+    protected array $failures = [];
+
     public function __construct(
         protected Application $app,
         protected Hooks $hooks,
@@ -57,7 +60,7 @@ class ModuleManager
             }
 
             if ($module->name !== basename(dirname($manifest))) {
-                report(new RuntimeException("Папка модуля должна называться так же, как модуль: {$module->name}"));
+                report(new RuntimeException(__('modules.folder', ['name' => $module->name])));
 
                 continue;
             }
@@ -77,7 +80,7 @@ class ModuleManager
 
     public function get(string $name): Module
     {
-        return $this->find($name) ?? throw new RuntimeException("Модуль \"{$name}\" не найден");
+        return $this->find($name) ?? throw new RuntimeException(__('modules.not_found', ['name' => $name]));
     }
 
     /** @return array<int, string> */
@@ -91,7 +94,10 @@ class ModuleManager
             $names = [];
         } else {
             try {
-                $names = Cache::rememberForever(self::CACHE_KEY, fn () => ModuleRecord::query()
+                // Модули подключаются раньше, чем Laravel привязывает модели к базе,
+                // поэтому берём таблицу напрямую, а не через ModuleRecord::query().
+                $names = Cache::rememberForever(self::CACHE_KEY, fn () => $this->app->make('db')
+                    ->table((new ModuleRecord)->getTable())
                     ->where('enabled', true)
                     ->pluck('name')
                     ->all());
@@ -121,11 +127,43 @@ class ModuleManager
         return $enabled;
     }
 
-    /** Подключает автозагрузку и сервис-провайдеры всех включённых модулей. */
+    /**
+     * Подключает автозагрузку и сервис-провайдеры всех включённых модулей. Модуль с ошибкой
+     * пропускается: он не должен ронять сайт и админку, где его можно отключить.
+     */
     public function registerEnabled(): void
     {
         foreach ($this->enabled() as $module) {
-            $this->register($module);
+            $this->isolate($module, fn () => $this->register($module));
+        }
+    }
+
+    /** @return array<string, string> включённые модули, которые не удалось загрузить: имя => причина */
+    public function failures(): array
+    {
+        return $this->failures;
+    }
+
+    /**
+     * Выполняет шаг загрузки модуля: регистрацию провайдера или его boot(). Ошибку пишет в лог
+     * и запоминает, чтобы показать её в админке.
+     *
+     * @internal вызывают только ядро и ModuleServiceProvider::boot()
+     */
+    public function isolate(Module $module, callable $step): void
+    {
+        // Без своей зависимости модуль работать не может.
+        if ($failed = array_intersect_key($this->failures, $module->dependencies())) {
+            $this->failures[$module->name] = __('modules.dependency_failed', ['names' => implode(', ', array_keys($failed))]);
+
+            return;
+        }
+
+        try {
+            $step();
+        } catch (Throwable $e) {
+            $this->failures[$module->name] = $e->getMessage();
+            report(new RuntimeException(__('modules.failed', ['name' => $module->name, 'reason' => $e->getMessage()]), previous: $e));
         }
     }
 
@@ -141,7 +179,7 @@ class ModuleManager
         $provider = new $class($this->app);
 
         if (! $provider instanceof ModuleServiceProvider) {
-            throw new RuntimeException("Провайдер модуля {$module->name} должен наследовать ".ModuleServiceProvider::class);
+            throw new RuntimeException(__('modules.provider', ['name' => $module->name, 'class' => ModuleServiceProvider::class]));
         }
 
         $provider->setModule($module);
@@ -175,26 +213,27 @@ class ModuleManager
 
     /**
      * Проблемы, из-за которых модуль нельзя включить. Пустой массив — можно.
+     * Если модуль пока только устанавливают, его зависимости могут быть ещё выключены.
      *
      * @return array<int, string>
      */
-    public function compatibilityProblems(Module $module): array
+    public function compatibilityProblems(Module $module, bool $dependenciesEnabled = true): array
     {
         $problems = [];
 
         if (($constraint = $module->requiredCmsVersion()) && ! Semver::satisfies(config('cms.version'), $constraint)) {
-            $problems[] = "нужна версия ядра {$constraint}, установлена ".config('cms.version');
+            $problems[] = __('modules.problems.cms', ['required' => $constraint, 'current' => config('cms.version')]);
         }
 
         foreach ($module->dependencies() as $name => $constraint) {
             $dependency = $this->find($name);
 
             if (! $dependency) {
-                $problems[] = "не установлен модуль {$name}";
+                $problems[] = __('modules.problems.missing', ['name' => $name]);
             } elseif (! Semver::satisfies($dependency->version(), $constraint)) {
-                $problems[] = "нужен модуль {$name} {$constraint}, установлен {$dependency->version()}";
-            } elseif (! $this->isEnabled($name)) {
-                $problems[] = "сначала включите модуль {$name}";
+                $problems[] = __('modules.problems.version', ['name' => $name, 'required' => $constraint, 'current' => $dependency->version()]);
+            } elseif ($dependenciesEnabled && ! $this->isEnabled($name)) {
+                $problems[] = __('modules.problems.disabled', ['name' => $name]);
             }
         }
 
@@ -206,7 +245,7 @@ class ModuleManager
         $module = $this->get($name);
 
         if ($problems = $this->compatibilityProblems($module)) {
-            throw new RuntimeException("Нельзя включить модуль {$module->title()}: ".implode('; ', $problems));
+            throw new RuntimeException(__('modules.cannot_enable', ['title' => $module->title(), 'problems' => implode('; ', $problems)]));
         }
 
         $this->registerAutoloader($module);
@@ -226,11 +265,11 @@ class ModuleManager
         $module = $this->get($name);
 
         if ($module->isCore()) {
-            throw new RuntimeException("Модуль {$module->title()} входит в ядро и не может быть отключён");
+            throw new RuntimeException(__('modules.core_disable', ['title' => $module->title()]));
         }
 
         if ($dependents = $this->enabledDependents($name)) {
-            throw new RuntimeException("Модуль {$module->title()} нужен модулям: ".implode(', ', $dependents));
+            throw new RuntimeException(__('modules.has_dependents', ['title' => $module->title(), 'modules' => implode(', ', $dependents)]));
         }
 
         ModuleRecord::query()->where('name', $name)->update(['enabled' => false]);
@@ -245,7 +284,7 @@ class ModuleManager
         $module = $this->get($name);
 
         if ($this->isEnabled($name)) {
-            throw new RuntimeException("Сначала отключите модуль {$module->title()}");
+            throw new RuntimeException(__('modules.disable_first', ['title' => $module->title()]));
         }
 
         if (is_dir($module->path('database/migrations'))) {
@@ -282,14 +321,15 @@ class ModuleManager
 
     /**
      * Устанавливает или обновляет модуль из zip-архива. Архив должен содержать
-     * module.json в корне или в единственной папке верхнего уровня.
+     * module.json в корне или в единственной папке верхнего уровня. Если новую версию
+     * поставить не удалось, остаётся прежняя.
      */
     public function installFromZip(string $zipPath): Module
     {
         $zip = new ZipArchive;
 
         if ($zip->open($zipPath) !== true) {
-            throw new RuntimeException('Не удалось открыть zip-архив');
+            throw new RuntimeException(__('modules.zip.open'));
         }
 
         for ($i = 0; $i < $zip->numFiles; $i++) {
@@ -298,7 +338,7 @@ class ModuleManager
             if (str_contains($entry, '..') || str_starts_with($entry, '/') || str_contains($entry, '\\')) {
                 $zip->close();
 
-                throw new RuntimeException("Недопустимый путь в архиве: {$entry}");
+                throw new RuntimeException(__('modules.zip.path', ['path' => $entry]));
             }
         }
 
@@ -306,40 +346,114 @@ class ModuleManager
         File::ensureDirectoryExists($tmp);
 
         try {
-            $zip->extractTo($tmp);
+            $extracted = $zip->extractTo($tmp);
             $zip->close();
+
+            if (! $extracted) {
+                throw new RuntimeException(__('modules.zip.extract'));
+            }
 
             $root = $this->findManifestRoot($tmp);
             $module = Module::fromPath($root);
-            $target = $this->path.DIRECTORY_SEPARATOR.$module->name;
             $existing = $this->find($module->name);
 
+            // Смотрим на установленный модуль, а не на архив: в архиве поле "core" может быть любым.
+            if ($existing?->isCore()) {
+                throw new RuntimeException(__('modules.zip.core', ['title' => $existing->title()]));
+            }
+
             if ($existing && version_compare($module->version(), $existing->version(), '<=')) {
-                throw new RuntimeException("Модуль {$module->title()} версии {$existing->version()} уже установлен");
+                throw new RuntimeException(__('modules.zip.same_version', ['title' => $module->title(), 'version' => $existing->version()]));
             }
 
-            File::ensureDirectoryExists($this->path);
-            File::deleteDirectory($target);
-
-            // rename() не работает между разными дисками, тогда копируем.
-            if (! File::moveDirectory($root, $target) && ! File::copyDirectory($root, $target)) {
-                throw new RuntimeException('Не удалось скопировать файлы модуля');
+            if ($problems = $this->compatibilityProblems($module, dependenciesEnabled: $this->isEnabled($module->name))) {
+                throw new RuntimeException(__('modules.zip.incompatible', ['title' => $module->title(), 'problems' => implode('; ', $problems)]));
             }
+
+            $module = $this->replaceFiles($module, $root);
         } finally {
             File::deleteDirectory($tmp);
-        }
-
-        $this->modules = null;
-        $module = $this->get($module->name);
-
-        if ($existing && $this->isEnabled($module->name)) {
-            $this->migrate($module);
-            ModuleRecord::query()->where('name', $module->name)->update(['version' => $module->version()]);
         }
 
         $this->flush();
 
         return $module;
+    }
+
+    /**
+     * Ставит файлы новой версии модуля на место старых и применяет её миграции, если модуль включён.
+     * Старая папка до конца хранится рядом и при любой ошибке возвращается на место.
+     */
+    protected function replaceFiles(Module $module, string $source): Module
+    {
+        $target = $this->path.DIRECTORY_SEPARATOR.$module->name;
+        // Папки с точкой в начале all() не видит, поэтому копия не считается отдельным модулем.
+        $backup = $this->path.DIRECTORY_SEPARATOR.'.'.$module->name.'-backup-'.Str::random(8);
+        $enabled = $this->isEnabled($module->name);
+        $hasBackup = is_dir($target);
+        $batch = null;
+
+        File::ensureDirectoryExists($this->path);
+
+        if ($hasBackup && ! File::moveDirectory($target, $backup)) {
+            throw new RuntimeException(__('modules.zip.backup'));
+        }
+
+        try {
+            // rename() не работает между разными дисками, тогда копируем.
+            if (! File::moveDirectory($source, $target) && ! File::copyDirectory($source, $target)) {
+                throw new RuntimeException(__('modules.zip.copy'));
+            }
+
+            $this->modules = null;
+            $module = $this->get($module->name);
+
+            if ($enabled) {
+                $batch = $this->app->make('migration.repository')->getNextBatchNumber();
+                $this->migrate($module);
+                ModuleRecord::query()->where('name', $module->name)->update(['version' => $module->version()]);
+                $this->hooks->fire('content.changed', null);
+            }
+        } catch (Throwable $e) {
+            $this->rollbackBatch($module, $batch);
+
+            File::deleteDirectory($target);
+            $this->modules = null;
+
+            if ($hasBackup && ! File::moveDirectory($backup, $target)) {
+                throw new RuntimeException(__('modules.zip.not_restored', ['title' => $module->title(), 'reason' => $e->getMessage(), 'path' => $backup]), previous: $e);
+            }
+
+            throw new RuntimeException(
+                __('modules.zip.failed', ['title' => $module->title(), 'reason' => $e->getMessage()])
+                    .($hasBackup ? '. '.__('modules.zip.restored') : ''),
+                previous: $e,
+            );
+        }
+
+        File::deleteDirectory($backup);
+
+        return $module;
+    }
+
+    /** Откатывает миграции модуля, которые успели выполниться в указанном пакете. */
+    protected function rollbackBatch(Module $module, ?int $batch): void
+    {
+        if ($batch === null || ! is_dir($module->path('database/migrations'))) {
+            return;
+        }
+
+        try {
+            Artisan::call('migrate:rollback', [
+                '--batch' => $batch,
+                '--path' => $module->path('database/migrations'),
+                '--realpath' => true,
+                '--force' => true,
+            ]);
+        } catch (Throwable $e) {
+            // Файлы прежней версии нужно вернуть, даже если откат миграций не удался.
+            report($e);
+        }
     }
 
     /** @return array<int, string> включённые модули, которые зависят от $name */
@@ -418,6 +532,6 @@ class ModuleManager
             return $children[0];
         }
 
-        throw new RuntimeException('В архиве не найден module.json');
+        throw new RuntimeException(__('modules.zip.manifest'));
     }
 }

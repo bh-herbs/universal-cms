@@ -29,6 +29,7 @@ class AdminTest extends TestCase
             ['/admin/menus'],
             ['/admin/menus/create'],
             ['/admin/settings'],
+            ['/admin/mail'],
             ['/admin/modules'],
             ['/admin/pages'],
             ['/admin/pages/create'],

@@ -1,11 +1,11 @@
 @extends('theme::layouts.app')
 
-@section('title', 'Страница не найдена')
+@section('title', __('theme-default::site.not_found.title'))
 
 @section('content')
     <section class="content">
-        <h1>Страница не найдена</h1>
-        <p>Возможно, она была удалена или адрес набран с ошибкой.</p>
-        <p><a href="{{ url('/') }}">На главную</a></p>
+        <h1>{{ __('theme-default::site.not_found.title') }}</h1>
+        <p>{{ __('theme-default::site.not_found.text') }}</p>
+        <p><a href="{{ url('/') }}">{{ __('theme-default::site.not_found.home') }}</a></p>
     </section>
 @endsection

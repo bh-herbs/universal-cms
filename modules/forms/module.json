@@ -1,0 +1,14 @@
+{
+    "name": "forms",
+    "title": "Forms",
+    "description": "Contact and request forms without code: submissions in the admin panel, CSV export, email and Telegram notifications.",
+    "version": "1.0.0",
+    "requires": {
+        "cms": "^0.1.2"
+    },
+    "provider": "Modules\\Forms\\FormsServiceProvider",
+    "permissions": {
+        "forms.manage": "Forms",
+        "forms.submissions": "Form submissions"
+    }
+}

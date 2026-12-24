@@ -1,0 +1,13 @@
+{
+    "name": "seo",
+    "title": "SEO",
+    "description": "Previews of links in social networks, canonical addresses, robots.txt and redirects from old addresses.",
+    "version": "1.0.0",
+    "requires": {
+        "cms": "^0.1.2"
+    },
+    "provider": "Modules\\Seo\\SeoServiceProvider",
+    "permissions": {
+        "seo.manage": "SEO and redirects"
+    }
+}

@@ -9,12 +9,16 @@ use Throwable;
 
 class ModuleCommand extends Command
 {
-    protected $signature = 'cms:module
-        {action=list : list, enable, disable, uninstall или install}
-        {name? : имя модуля или путь к zip-архиву для install}
-        {--delete-files : при uninstall также удалить папку модуля}';
+    public function __construct()
+    {
+        $this->signature = 'cms:module
+            {action=list : '.__('modules.console.action').'}
+            {name? : '.__('modules.console.name').'}
+            {--delete-files : '.__('modules.console.delete_files').'}';
+        $this->description = __('modules.console.description');
 
-    protected $description = 'Управление модулями CMS';
+        parent::__construct();
+    }
 
     public function handle(ModuleManager $modules): int
     {
@@ -22,12 +26,17 @@ class ModuleCommand extends Command
         $name = (string) $this->argument('name');
 
         if ($action === 'list') {
-            $this->table(['Модуль', 'Название', 'Версия', 'Состояние'], collect($modules->all())
+            $this->table([
+                __('modules.console.module'),
+                __('modules.console.title'),
+                __('modules.console.version'),
+                __('modules.console.status'),
+            ], collect($modules->all())
                 ->map(fn (Module $module) => [
                     $module->name,
                     $module->title(),
                     $module->version(),
-                    $modules->isEnabled($module->name) ? 'включён' : 'выключен',
+                    $modules->isEnabled($module->name) ? __('modules.console.enabled') : __('modules.console.disabled'),
                 ])
                 ->values()
                 ->all());
@@ -36,7 +45,7 @@ class ModuleCommand extends Command
         }
 
         if ($name === '') {
-            $this->error('Укажите имя модуля');
+            $this->error(__('modules.console.name_required'));
 
             return self::FAILURE;
         }
@@ -47,7 +56,7 @@ class ModuleCommand extends Command
                 'disable' => $modules->disable($name),
                 'uninstall' => $modules->uninstall($name, (bool) $this->option('delete-files')),
                 'install' => $name = $modules->installFromZip($name)->name,
-                default => throw new \InvalidArgumentException("Неизвестное действие: {$action}"),
+                default => throw new \InvalidArgumentException(__('modules.console.unknown_action', ['action' => $action])),
             };
         } catch (Throwable $e) {
             $this->error($e->getMessage());
@@ -55,7 +64,7 @@ class ModuleCommand extends Command
             return self::FAILURE;
         }
 
-        $this->info("Готово: {$action} {$name}");
+        $this->info(__('modules.console.done', ['action' => $action, 'name' => $name]));
 
         return self::SUCCESS;
     }

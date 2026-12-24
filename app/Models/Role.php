@@ -2,10 +2,11 @@
 
 namespace App\Models;
 
+use App\Cms\Cache\NotOnSite;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
-class Role extends Model
+class Role extends Model implements NotOnSite
 {
     /** Право-подстановка: роль с ним может всё. */
     public const ALL = '*';

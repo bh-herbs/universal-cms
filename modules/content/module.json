@@ -1,0 +1,13 @@
+{
+    "name": "content",
+    "title": "Content types",
+    "description": "Your own kinds of content, such as events, staff or apartments, set up in the admin panel without code.",
+    "version": "1.0.0",
+    "requires": {
+        "cms": "^0.1.3"
+    },
+    "provider": "Modules\\Content\\ContentServiceProvider",
+    "permissions": {
+        "content-types.manage": "Content types"
+    }
+}

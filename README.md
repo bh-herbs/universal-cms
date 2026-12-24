@@ -1,140 +1,185 @@
 # Universal CMS
 
-Модульная CMS на Laravel и Filament для обычного PHP-хостинга. Ядро маленькое, всё остальное подключается модулями.
+**English** · [Русский](README.ru.md)
 
-- **Ядро:** пользователи и роли с правами, модули, темы, меню, медиафайлы, настройки, карта сайта, веб-установщик.
-- **Модули в комплекте:** «Страницы» (любую можно сделать главной) и «Блог» (рубрики, отложенная публикация, RSS).
-- **Тема по умолчанию:** чистый CSS без сборки и без JavaScript.
+A small modular CMS for ordinary PHP hosting: a compact core, everything else is a module, and both the CMS and its modules install from a zip. Built on Laravel 13 and Filament 5.
 
-## Требования к хостингу
+![Admin dashboard](docs/screenshots/admin-dashboard.png)
 
-- PHP 8.4+ с расширениями pdo, mbstring, openssl, tokenizer, xml, ctype, json, fileinfo, zip, intl. Рекомендуются версии с исправлениями безопасности от 19 ноября 2026: 8.4.28+ или 8.5.13+ (установщик и админка предупредят, если версия старее)
-- MySQL 8+ или MariaDB 10.6+ (для небольших сайтов подойдёт SQLite)
-- Node.js, Redis, SSH и composer на сервере **не нужны**
+- **Core:** users, roles and permissions, modules, themes, menus, media, settings, sitemap, web installer.
+- **Bundled modules:** Pages (any page can be the home page) and Blog (categories, scheduled posts, RSS). Optional: Content types (your own kinds of content without code), Forms, SEO, Search and Gallery. See [Bundled modules and themes](docs/modules.md).
+- **Themes:** Default, Landing (one page for a small business) and Corporate (services, about, news, contacts). Plain CSS, no build step; the texts and pictures of a theme are edited in the site settings.
+- **Languages:** the site can be in English, Russian and Uzbek at once, with translated pages, posts, menus and your own content types. See [A site in several languages](docs/languages.md). The admin panel is in the same three languages.
+- **History and drafts:** who changed what and when, comparison and restore, a draft next to the published version, preview and publishing at a chosen time. See [History, drafts and scheduled publishing](docs/revisions.md).
+- **REST API:** published pages, posts, entries and menus as JSON, read-only, off until you switch it on. See [REST API](docs/api.md).
+- **Ready pages:** a file cache for guests, cleared by any change of content. See [Ready pages](docs/hosting.md#ready-pages).
+- **Updates from the admin panel:** upload the zip of a new version; the CMS copies the database, replaces the files and goes back by itself if something fails. See [Updating the CMS](docs/updating.md).
 
-## Установка на хостинг
+> The project is young (version 0.x). The module API may still change before 1.0, by the rules in [The stable API](docs/api-v1.md).
 
-1. Возьмите архив `universal-cms-<версия>.zip` (собирается командой `scripts/build-release.sh` и уже содержит все зависимости).
-2. Загрузите и распакуйте его через файловый менеджер хостинга.
-3. Направьте домен на папку `public/`. Если хостинг этого не позволяет, оставьте корень сайта на папке CMS: файл `.htaccess` в корне сам перенаправит запросы в `public/`.
-4. Создайте базу данных в панели хостинга и откройте сайт в браузере. Мастер установки проверит хостинг, спросит доступ к базе и данные администратора.
-5. Админка находится по адресу `/admin`.
+## Screenshots
 
-Установка из консоли (VPS, автоматизация): заполните `DB_*` в `.env` и выполните `php artisan cms:install`.
+| Home page | Blog post |
+|---|---|
+| ![Home page](docs/screenshots/home.png) | ![Blog post](docs/screenshots/blog-post.png) |
 
-## Устройство
+| Modules | Post editor |
+|---|---|
+| ![Module list](docs/screenshots/admin-modules.png) | ![Post editor](docs/screenshots/admin-post-editor.png) |
 
-```
-app/Cms/                ядро: модули, темы, хуки, права, настройки, установщик
-app/Filament/           разделы админки ядра
-modules/{имя}/          модули
-themes/{имя}/           темы
-public/uploads/         загруженные файлы (без storage:link)
-```
+| Landing theme | Corporate theme |
+|---|---|
+| ![Landing theme](docs/screenshots/theme-landing.png) | ![Corporate theme](docs/screenshots/theme-corporate.png) |
+| ![Landing theme, dark, on a phone](docs/screenshots/theme-landing-dark-mobile.png) | ![Corporate theme, dark, on a phone](docs/screenshots/theme-corporate-dark-mobile.png) |
 
-### Модуль
+## Quick start
 
-```
-modules/shop/
-  module.json             описание модуля (обязательно)
-  src/                    PHP-классы, пространство имён Modules\Shop\
-  src/Filament/Resources  разделы админки (подключаются автоматически)
-  src/Filament/Pages
-  src/Filament/Widgets
-  database/migrations     миграции (выполняются при включении модуля)
-  resources/views         шаблоны, доступны как shop::имя
-  routes/web.php          маршруты сайта
-  lang/                   переводы
+### Try it locally with Docker
+
+```bash
+git clone https://github.com/bh-herbs/universal-cms.git
+cd universal-cms
+docker compose up
 ```
 
-`module.json`:
+Open <http://localhost:8000>. The admin panel is at `/admin`: `admin@example.com` / `password`.
+
+This is a demo for your own computer only. `docker compose stop` keeps the data, `docker compose down` deletes it. To use another port or language: `CMS_PORT=8090 CMS_LOCALE=ru docker compose up`.
+
+### Install on hosting
+
+1. Download `universal-cms-<version>.zip` from [Releases](https://github.com/bh-herbs/universal-cms/releases). If there is no archive there yet, build it on your computer with `scripts/build-release.sh`. The archive already contains all dependencies.
+2. Upload it and unpack it with the hosting file manager.
+3. Point the domain to the `public/` folder. If your hosting does not allow that, point it to the CMS folder: the `.htaccess` file there redirects requests to `public/`.
+4. Create a database in the hosting control panel and open the site. The installer checks the hosting, then asks for the database and your account.
+
+The CMS also works in a subfolder (`example.com/cms`). Tested layouts, limits and known problems are in [Shared hosting](docs/hosting.md).
+
+On a VPS you can fill in `DB_*` in `.env` and run `php artisan cms:install` instead.
+
+**Requirements**
+
+- PHP 8.4.1+ with pdo, mbstring, openssl, tokenizer, xml, ctype, json, fileinfo, zip and intl. Use a version with the security fixes of 19 November 2026: 8.4.28+ or 8.5.13+.
+- MySQL 8+ or MariaDB 10.6+. SQLite is enough for a small site.
+- No Node.js, Redis, SSH or Composer on the server.
+
+## How it compares
+
+| | Universal CMS | WordPress | Joomla | Statamic |
+|---|---|---|---|---|
+| License | MIT | GPLv2 or later | GPLv2 or later | Core is free and open source, Pro is commercial ($349 per site) |
+| Minimum PHP | 8.4 | 7.4 (8.3+ recommended) | 8.3 (Joomla 6) | 8.3 |
+| Content storage | MySQL, MariaDB, SQLite | MySQL, MariaDB | MySQL, MariaDB, PostgreSQL | Flat files, database optional |
+| Adding extensions | Zip in the admin panel | Directory or zip in the admin panel | Package upload in the admin panel | Composer |
+| Content types without code | The Content types module | Registered in code | Custom fields for articles, users and contacts | Collections and blueprints in the control panel |
+| Multilingual content | In the core, three languages | Not in the core, through plugins | In the core | In Pro |
+| Extensions available | Six bundled modules, three themes | Public plugin directory | Public extension directory | Addon marketplace |
+
+Checked in December 2026 against the official documentation: [WordPress requirements](https://wordpress.org/about/requirements/), [license](https://wordpress.org/about/license/), [plugins](https://wordpress.org/documentation/article/manage-plugins/), [post types](https://developer.wordpress.org/plugins/post-types/registering-custom-post-types/) and [languages](https://developer.wordpress.org/advanced-administration/wordpress/multilingual/); [Joomla requirements](https://manual.joomla.org/docs/get-started/technical-requirements/), [license](https://tm.joomla.org/joomla-license-faq.html), [features](https://www.joomla.org/core-features.html) and [package installer](https://github.com/joomla/joomla-cms/tree/HEAD/plugins/installer/packageinstaller); [Statamic requirements](https://statamic.dev/requirements), [licensing](https://statamic.dev/licensing), [pricing](https://statamic.com/pricing), [storage](https://statamic.dev/tips/storing-content-in-a-database) and [addons](https://statamic.dev/addons).
+
+**Choose Universal CMS** if you want to build on Laravel and Filament but the site has to live on ordinary hosting. **Choose one of the others** if you need a large catalog of ready-made extensions today.
+
+## Write a module in 5 minutes
+
+This module adds a `/hello` page and a block on the home page. Create a `hello` folder with five files.
+
+`hello/module.json`
 
 ```json
 {
-    "name": "shop",
-    "title": "Магазин",
-    "description": "Каталог и заказы",
+    "name": "hello",
+    "title": "Hello",
+    "description": "A greeting page and a block on the home page.",
     "version": "1.0.0",
-    "requires": {
-        "cms": "^0.1",
-        "modules": { "pages": "^1.0" }
-    },
-    "provider": "Modules\\Shop\\ShopServiceProvider",
-    "permissions": {
-        "shop.manage": "Магазин"
-    }
+    "requires": { "cms": "^0.1" },
+    "provider": "Modules\\Hello\\HelloServiceProvider"
 }
 ```
 
-Провайдер наследует `App\Cms\Modules\ModuleServiceProvider`. Стандартные папки он подключает сам, а свой код модуль добавляет в `bootModule()`:
+`hello/src/HelloServiceProvider.php`
 
 ```php
-class ShopServiceProvider extends ModuleServiceProvider
+<?php
+
+namespace Modules\Hello;
+
+use App\Cms\Hooks;
+use App\Cms\Modules\ModuleServiceProvider;
+
+class HelloServiceProvider extends ModuleServiceProvider
 {
     public function bootModule(Hooks $hooks): void
     {
-        $hooks->addFilter('sitemap.urls', fn (array $urls) => [...$urls, ['loc' => url('/shop')]]);
+        $hooks->addFilter('home.blocks', fn (array $blocks) => [
+            ...$blocks,
+            fn () => view('hello::block'),
+        ]);
     }
 }
 ```
 
-Раздел админки закрывается правом модуля: трейт `App\Cms\Filament\ChecksPermission` и свойство `protected static string $permission = 'shop.manage';`.
+`hello/routes/web.php`
 
-Модули включают, отключают, удаляют и ставят из zip в админке (Система → Модули) или командой `php artisan cms:module {list|enable|disable|uninstall|install} {имя или путь к zip}`. Отключение сохраняет данные, удаление стирает таблицы модуля.
+```php
+<?php
 
-### Хуки
+use Illuminate\Support\Facades\Route;
 
-| Хук | Тип | Для чего |
-|---|---|---|
-| `front.resolve` | фильтр | ответить на адрес сайта: `fn ($response, string $path) => $response ?? ...` |
-| `home.blocks` | фильтр | добавить блоки на стандартную главную темы |
-| `sitemap.urls` | фильтр | добавить адреса в `/sitemap.xml` |
-| `admin.settings.fields` | фильтр | добавить поля на страницу настроек |
-| `permissions` | фильтр | изменить список прав |
-| `content.html` | фильтр | обработать HTML страницы или записи перед выводом |
-| `install.menu_items` | фильтр | добавить пункты в главное меню при установке |
-| `cms.installed` | событие | создать стартовый контент при установке |
-| `module.enabled`, `module.disabled`, `module.uninstalled` | события | реакция на изменения модулей |
-
-### Тема
-
-```
-themes/my-theme/
-  theme.json              название, версия, места для меню ("menus")
-  views/layouts/app.blade.php
-  views/home.blade.php    главная, если в настройках не выбрана страница
-  views/404.blade.php
-  views/modules/blog/...  переопределение шаблонов модуля blog
-  assets/                 CSS, JS, картинки: {{ theme_asset('style.css') }}
+Route::view('hello', 'hello::page');
 ```
 
-Недостающие шаблоны берутся из темы `default`. Помощники для шаблонов: `cms_setting()`, `cms_menu('main')`, `cms_filter()`, `theme_asset()`.
+`hello/resources/views/page.blade.php`
 
-## Разработка
+```blade
+@extends('theme::layouts.app')
 
-```bash
-composer install
-cp .env.example .env && php artisan key:generate
-php artisan cms:install     # по умолчанию SQLite
-php artisan serve
-php artisan test
-scripts/build-release.sh    # архив для хостинга в build/
+@section('title', 'Hello')
+
+@section('content')
+    <h1>Hello from a module!</h1>
+@endsection
 ```
 
-## Что дальше (по плану из recommendations.md)
+`hello/resources/views/block.blade.php`
 
-- Конструктор типов контента в админке
-- Мультиязычный контент
-- Ревизии и черновики изменений
-- Визуальный редактор страниц из блоков
-- Модули «Формы», «SEO», «Галерея», «Поиск», затем заморозка API модулей v1
+```blade
+<section class="content">
+    <h2>Hello</h2>
+    <p><a href="{{ url('hello') }}">Open the module page →</a></p>
+</section>
+```
 
-## Участие в разработке
+Zip the `hello` folder, open **System → Modules → Install from zip**, upload it and press **Enable**. While developing, put the folder into `modules/` and run `php artisan cms:module enable hello`.
 
-Проект открытый, доработки приветствуются. Как настроить окружение и отправить pull request, написано в [CONTRIBUTING.md](CONTRIBUTING.md). Об уязвимостях сообщайте приватно, см. [SECURITY.md](SECURITY.md).
+New hooks in 0.1.3:
 
-## Автор и лицензия
+- `admin.resources`: add admin sections that depend on data;
+- `content-types.fields`: add a kind of field for content types;
+- `entry.saving`, `entry.saved`, `entry.deleted`: react to entries of content types;
+- `translation.saved`, `translation.deleted`: react to translations;
+- `site.alternates`: change the addresses of the open page in other languages;
+- `content.changed`: react to any change of what visitors see;
+- `page_cache.skip`, `page_cache.until`: keep a request away from ready pages, say when they get old;
+- `api.resources`: add a section to the REST API;
+- `cms.updated`: do something after an update of the CMS.
 
-Автор проекта: Бахтиёр ([@tbmcompanygroup-bot](https://github.com/tbmcompanygroup-bot)).
+New hooks in 0.1.2:
 
-[MIT](LICENSE). Код можно свободно использовать, менять и распространять, в том числе в коммерческих проектах.
+- `theme.head`: add tags to the `<head>` of every page without changing the theme;
+- `robots.txt`: change the text of `/robots.txt`;
+- `search.results`: let the site search find the records of your module.
+
+Migrations, admin sections, permissions, translations, themes and the full list of hooks are described in [Modules and themes](docs/extending.md).
+
+## Roadmap
+
+- Visual block-based page editor
+- A frozen module API and version 1.0: the proposal is in [The stable API](docs/api-v1.md)
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome in English and Russian. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to set up the project and what to check before a pull request. Please report vulnerabilities privately, see [SECURITY.md](SECURITY.md).
+
+## Author and license
+
+Created by Bakhtiyor ([@tbmcompanygroup-bot](https://github.com/tbmcompanygroup-bot)). Released under the [MIT license](LICENSE).

@@ -1,0 +1,25 @@
+# A local demo of Universal CMS. Not for production.
+#
+#   docker compose up          start, then open http://localhost:8000
+#   docker compose stop        stop, keep the data
+#   docker compose down        delete the demo with all its data
+#   CMS_PORT=8090 docker compose up     use another port
+#   CMS_LOCALE=ru docker compose up     install in another language: en, ru, uz
+#
+# The admin password is public, so the site is only reachable from this computer.
+name: universal-cms-demo
+
+services:
+  cms:
+    build:
+      context: .
+      dockerfile: docker/demo/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:${CMS_PORT:-8000}:80"
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: http://localhost:${CMS_PORT:-8000}
+      APP_LOCALE: ${CMS_LOCALE:-en}
+      LOG_CHANNEL: stderr

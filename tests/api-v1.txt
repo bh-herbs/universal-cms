@@ -1,0 +1,157 @@
+filter admin.resources(array)
+filter admin.settings.fields(array)
+filter api.resources(array)
+event cms.installed(App\Models\User)
+event cms.updated(string, string)
+filter content-types.fields(array)
+event content.changed(?Illuminate\Database\Eloquent\Model)
+filter content.html(string, ?Illuminate\Database\Eloquent\Model)
+event entry.deleted(Modules\Content\Models\Entry)
+event entry.saved(Modules\Content\Models\Entry)
+event entry.saving(Modules\Content\Models\Entry)
+filter front.resolve(mixed, string, Illuminate\Http\Request)
+filter home.blocks(array)
+filter install.menu_items(array)
+event module.disabled(App\Cms\Modules\Module)
+event module.enabled(App\Cms\Modules\Module)
+event module.uninstalled(App\Cms\Modules\Module)
+filter page_cache.skip(bool, Illuminate\Http\Request)
+filter page_cache.until(?Carbon\CarbonInterface)
+filter permissions(array)
+filter robots.txt(string)
+filter search.results(array, App\Cms\Content\SearchQuery)
+filter site.alternates(array, Illuminate\Http\Request)
+filter sitemap.urls(array)
+filter theme.head(string, array)
+event translation.deleted(Illuminate\Database\Eloquent\Model, App\Models\Translation)
+event translation.saved(Illuminate\Database\Eloquent\Model, App\Models\Translation)
+function cms_setting(string $key, mixed $default = NULL): mixed
+function cms_timezone(): string
+function cms_date(Carbon\CarbonInterface $date, string $format): string
+function cms_filter(string $hook, mixed $value, mixed ...$args): mixed
+function cms_menu(string $location): array
+function cms_languages(): array
+function cms_entries(string $type): object
+function theme_asset(string $file): string
+function theme_setting(string $name): mixed
+class App\Cms\Hooks
+    public on(string $hook, callable $callback, int $priority = 10): void
+    public fire(string $hook, mixed ...$args): void
+    public addFilter(string $hook, callable $callback, int $priority = 10): void
+    public filter(string $hook, mixed $value, mixed ...$args): mixed
+    public hasFilter(string $hook): bool
+class App\Cms\Modules\ModuleServiceProvider
+    public module(): App\Cms\Modules\Module
+    protected registerModule(): void
+class App\Cms\Modules\Module
+    public title(): string
+    public version(): string
+    public description(): string
+    public path(string $relative = ''): string
+    public permissions(): array
+    public dependencies(): array
+    public requiredCmsVersion(): ?string
+class App\Cms\Modules\ModuleManager
+    public isEnabled(string $name): bool
+class App\Cms\Settings
+    public all(): array
+    public get(string $key, mixed $default = NULL): mixed
+    public set(array $values): void
+class App\Cms\Locales
+    public current(): string
+    public default(): string
+    public languages(): array
+    public translations(): array
+    public isMultilingual(): bool
+    public path(string $path): string
+    public within(string $locale, Closure $callback): mixed
+class App\Cms\Content\Links
+    public static isSafe(string $url): bool
+class App\Cms\Content\Shortcodes
+    public static replace(string $html, string $name, callable $render): string
+class App\Cms\Content\SearchQuery
+    public isEmpty(): bool
+    public find(Illuminate\Database\Eloquent\Builder $query, array $columns, int $limit = self::LIMIT): Illuminate\Support\Collection
+    public matches(string $text): bool
+    public static plain(?string $html): string
+class App\Cms\Content\Video
+    public static embedUrl(string $url): ?string
+class App\Cms\Mail\MailSettings
+    public static configured(): bool
+class App\Cms\Cache\PageCache
+    public static earliest(?Carbon\CarbonInterface $until, Illuminate\Database\Eloquent\Builder $query): ?Carbon\CarbonInterface
+interface App\Cms\Cache\NotOnSite
+class App\Cms\Api\ApiResource
+    public __construct(Closure $query, Closure $item, ?Closure $find = NULL)
+trait App\Cms\Content\Translatable
+    abstract public translatable(): array
+    public translations(): Illuminate\Database\Eloquent\Relations\HasMany
+    public translation(string $locale): ?App\Models\Translation
+    public inCurrentLanguage(): static
+    public static localizeAll(mixed $models): mixed
+    public translate(string $locale, array $values, string $status = 'published'): App\Models\Translation
+    public deleteTranslation(string $locale): void
+    public isLocalized(): bool
+    public scopeInLanguage(Illuminate\Database\Eloquent\Builder $query): void
+    public scopeWhereAddress(Illuminate\Database\Eloquent\Builder $query, string $slug): void
+    public static elsewhere(callable $find): ?Illuminate\Http\RedirectResponse
+    public isOnSite(): bool
+    public defaultTranslationStatus(): string
+    protected prepareTranslation(array $values): array
+trait App\Cms\Content\HasRevisions
+    abstract public revisable(): array
+    abstract public revisionPermission(): string
+    abstract public previewResponse(): Symfony\Component\HttpFoundation\Response
+    public revisionLabels(): array
+    public versions(string $locale = ''): Illuminate\Database\Eloquent\Builder
+    public restoreRevision(App\Models\Revision $revision): array
+    public draft(string $locale = ''): ?App\Models\Revision
+    public saveDraft(array $values, string $locale = ''): App\Models\Revision
+    public publishDraft(App\Models\Revision $draft): bool
+abstract class Modules\Content\Fields\FieldType
+    abstract public key(): string
+    abstract public label(): string
+    abstract public component(string $name, Modules\Content\Field $field): Filament\Forms\Components\Field
+    public settingsRules(): array
+    public settingsForm(): array
+    public cleanSettings(array $settings): array
+    public clean(mixed $value, Modules\Content\Field $field, mixed $old = NULL): mixed
+    public value(mixed $stored, Modules\Content\Field $field): mixed
+    public render(mixed $value, Modules\Content\Field $field): string
+    public searchText(mixed $stored, Modules\Content\Field $field): string
+    public indexColumn(): ?string
+    public indexValues(mixed $stored, Modules\Content\Field $field): array
+    public isAlwaysIndexed(): bool
+    public canRepeat(): bool
+    public mediaIds(mixed $stored, Modules\Content\Field $field): array
+    public convertsFrom(): array
+    public convertFrom(mixed $stored, Modules\Content\Field $from, Modules\Content\Field $to): mixed
+    public toText(mixed $stored, Modules\Content\Field $field): string
+    public isTranslatable(Modules\Content\Field $field): bool
+    public forTranslation(Modules\Content\Field $field): Modules\Content\Field
+    public translationComponent(string $name, Modules\Content\Field $field): Filament\Forms\Components\Field
+    public localize(mixed $stored, mixed $translated, Modules\Content\Field $field): mixed
+    public canList(): bool
+    public describe(mixed $stored, Modules\Content\Field $field): string
+    public forApi(mixed $stored, Modules\Content\Field $field): mixed
+class Modules\Content\Field
+    public kind(): ?Modules\Content\Fields\FieldType
+    public setting(string $name, mixed $default = NULL): mixed
+class Modules\Content\EntryQuery
+    public where(string $field, mixed $operator, mixed $value = NULL): static
+    public whereIn(string $field, array $values): static
+    public orderBy(string $field, string $direction = 'asc'): static
+    public limit(int $limit): static
+    public get(): Illuminate\Support\Collection
+    public first(): ?Modules\Content\Models\Entry
+    public count(): int
+    public paginate(?int $perPage = NULL): Illuminate\Contracts\Pagination\LengthAwarePaginator
+class Modules\Content\Models\Entry
+    public scopePublished(Illuminate\Database\Eloquent\Builder $query): void
+    public scopeOfType(Illuminate\Database\Eloquent\Builder $query, string $type): void
+    public isPublished(): bool
+    public url(): string
+    public field(string $key): mixed
+    public rendered(bool $inList = false): array
+    public cover(bool $inList = false): ?App\Models\Media
+    public summary(int $length = 160): string

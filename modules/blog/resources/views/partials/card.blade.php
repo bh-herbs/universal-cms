@@ -4,7 +4,7 @@
     @endif
     <div>
         <p class="muted">
-            {{ $post->published_at->translatedFormat('j F Y') }}
+            {{ cms_date($post->published_at, __('blog::blog.date_format')) }}
             @if ($post->category)
                 · <a href="{{ $post->category->url() }}">{{ $post->category->name }}</a>
             @endif

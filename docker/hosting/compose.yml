@@ -1,0 +1,40 @@
+# Shared hosting for tests. Started by scripts/test-hosting.sh, see docs/hosting.md.
+name: universal-cms-hosting
+
+services:
+  web:
+    build: .
+    init: true
+    networks:
+      default:
+        aliases: [root.test, public.test, folder.test, proxied.test, lite.test]
+
+  # Telegram and a mail server that accept a connection and then say nothing: worse than a refusal, because a client waits.
+  silent:
+    build: browser
+    init: true
+    command: python /tests/silent.py
+    volumes:
+      - ./browser:/tests:ro
+    networks:
+      default:
+        aliases: [api.telegram.org, smtp.silent.test]
+
+  mysql:
+    image: mysql:8
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    # The data lives in memory: every run starts with an empty server.
+    tmpfs: /var/lib/mysql
+    healthcheck:
+      test: mysqladmin ping -h 127.0.0.1 -uroot -proot
+      interval: 2s
+      retries: 60
+
+  browser:
+    build: browser
+    init: true
+    command: sleep infinity
+    volumes:
+      - ./browser:/tests:ro
+      - ../../build:/build

@@ -1,10 +1,10 @@
 {
     "name": "default",
-    "title": "Стандартная",
+    "title": "Default",
     "version": "1.0.0",
-    "description": "Простая адаптивная тема без сборки: чистый CSS, без JavaScript.",
+    "description": "A simple responsive theme with no build step: plain CSS, no JavaScript.",
     "menus": {
-        "main": "Главное меню",
-        "footer": "Меню в подвале"
+        "main": "Main menu",
+        "footer": "Footer menu"
     }
 }

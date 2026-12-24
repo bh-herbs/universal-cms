@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Cms\Modules\Module;
 use App\Cms\Modules\ModuleManager;
+use App\Cms\UploadLimit;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
@@ -26,11 +27,17 @@ class Modules extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPuzzlePiece;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Система';
+    protected static string|UnitEnum|null $navigationGroup = 'System';
 
-    protected static ?string $navigationLabel = 'Модули';
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.modules.title');
+    }
 
-    protected static ?string $title = 'Модули';
+    public function getTitle(): string
+    {
+        return __('admin.modules.title');
+    }
 
     public static function canAccess(): bool
     {
@@ -58,67 +65,80 @@ class Modules extends Page implements HasTable
                     'description' => $module->description(),
                     'enabled' => $this->manager()->isEnabled($module->name),
                     'core' => $module->isCore(),
-                    'problems' => implode('; ', $this->manager()->compatibilityProblems($module)),
+                    'failed' => isset($this->manager()->failures()[$module->name]),
+                    'problems' => implode('; ', array_filter([
+                        ...$this->manager()->compatibilityProblems($module),
+                        $this->manager()->failures()[$module->name] ?? null,
+                    ])),
                 ])
                 ->all())
             ->columns([
                 TextColumn::make('title')
-                    ->label('Модуль')
+                    ->label(__('admin.modules.module'))
                     ->description(fn (array $record) => $record['description'])
                     ->wrap(),
-                TextColumn::make('version')->label('Версия'),
+                TextColumn::make('version')->label(__('admin.modules.version')),
                 TextColumn::make('enabled')
-                    ->label('Состояние')
+                    ->label(__('admin.modules.status'))
                     ->badge()
-                    ->formatStateUsing(fn (bool $state) => $state ? 'Включён' : 'Выключен')
-                    ->color(fn (bool $state) => $state ? 'success' : 'gray'),
+                    ->formatStateUsing(fn (bool $state, array $record) => match (true) {
+                        $record['failed'] => __('admin.modules.failed'),
+                        $state => __('admin.modules.enabled'),
+                        default => __('admin.modules.disabled'),
+                    })
+                    ->color(fn (bool $state, array $record) => match (true) {
+                        $record['failed'] => 'danger',
+                        $state => 'success',
+                        default => 'gray',
+                    }),
                 TextColumn::make('problems')
-                    ->label('Совместимость')
+                    ->label(__('admin.modules.compatibility'))
                     ->placeholder('OK')
                     ->color('danger')
                     ->wrap(),
             ])
             ->recordActions([
                 Action::make('enable')
-                    ->label('Включить')
+                    ->label(__('admin.modules.enable'))
                     ->icon(Heroicon::OutlinedPlay)
                     ->color('success')
                     ->visible(fn (array $record) => ! $record['enabled'])
                     ->disabled(fn (array $record) => filled($record['problems']))
-                    ->action(fn (array $record) => $this->run(fn () => $this->manager()->enable($record['name']), 'Модуль включён')),
+                    ->action(fn (array $record) => $this->run(fn () => $this->manager()->enable($record['name']), __('admin.modules.was_enabled'))),
                 Action::make('disable')
-                    ->label('Отключить')
+                    ->label(__('admin.modules.disable'))
                     ->icon(Heroicon::OutlinedPause)
                     ->color('warning')
                     ->requiresConfirmation()
                     ->visible(fn (array $record) => $record['enabled'] && ! $record['core'])
-                    ->action(fn (array $record) => $this->run(fn () => $this->manager()->disable($record['name']), 'Модуль отключён')),
+                    ->action(fn (array $record) => $this->run(fn () => $this->manager()->disable($record['name']), __('admin.modules.was_disabled'))),
                 Action::make('uninstall')
-                    ->label('Удалить')
+                    ->label(__('admin.modules.uninstall'))
                     ->icon(Heroicon::OutlinedTrash)
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->modalDescription('Таблицы и данные модуля будут удалены из базы, файлы модуля будут удалены с сервера.')
+                    ->modalDescription(__('admin.modules.uninstall_warning'))
                     ->visible(fn (array $record) => ! $record['enabled'] && ! $record['core'])
-                    ->action(fn (array $record) => $this->run(fn () => $this->manager()->uninstall($record['name'], deleteFiles: true), 'Модуль удалён')),
+                    ->action(fn (array $record) => $this->run(fn () => $this->manager()->uninstall($record['name'], deleteFiles: true), __('admin.modules.was_uninstalled'))),
             ])
             ->headerActions([
                 Action::make('upload')
-                    ->label('Установить из zip')
+                    ->label(__('admin.modules.upload'))
                     ->icon(Heroicon::OutlinedArrowUpTray)
                     ->schema([
                         FileUpload::make('archive')
-                            ->label('Архив модуля')
+                            ->label(__('admin.modules.archive'))
                             ->disk('local')
                             ->directory('module-uploads')
                             ->acceptedFileTypes(['application/zip', 'application/x-zip-compressed'])
+                            ->helperText(UploadLimit::hint())
                             ->required(),
                     ])
                     ->action(function (array $data) {
                         $path = Storage::disk('local')->path($data['archive']);
 
                         try {
-                            $this->run(fn () => $this->manager()->installFromZip($path), 'Модуль установлен. Включите его в списке.');
+                            $this->run(fn () => $this->manager()->installFromZip($path), __('admin.modules.was_installed'));
                         } finally {
                             Storage::disk('local')->delete($data['archive']);
                         }

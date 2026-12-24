@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Cms\Install\EnvWriter;
 use App\Cms\Install\Installer;
+use App\Cms\Locales;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,18 +18,27 @@ use Throwable;
  */
 class InstallController
 {
-    public function show(): View|RedirectResponse
+    public function show(Request $request, Locales $locales): View|RedirectResponse
     {
         if (Installer::isInstalled()) {
             return redirect('/');
         }
 
-        return view('cms.install', ['requirements' => Installer::requirements()]);
+        // Язык выбирают ссылкой ?lang=. Сначала предлагаем язык браузера, а если его нет в CMS — английский.
+        $locale = $request->query('lang');
+        $locales->use(is_string($locale) && $locales->has($locale)
+            ? $locale
+            : $request->getPreferredLanguage(array_keys($locales->all())));
+
+        return view('cms.install', ['requirements' => Installer::requirements(), 'locales' => $locales]);
     }
 
-    public function store(Request $request, Installer $installer): RedirectResponse
+    public function store(Request $request, Installer $installer, Locales $locales): RedirectResponse
     {
         abort_if(Installer::isInstalled(), 404);
+
+        $locale = $request->input('locale');
+        $locales->use(is_string($locale) && $locales->has($locale) ? $locale : config('app.fallback_locale'));
 
         $data = $request->validate([
             'site_name' => ['required', 'string', 'max:255'],
@@ -41,7 +51,7 @@ class InstallController
             'admin_name' => ['required', 'string', 'max:255'],
             'admin_email' => ['required', 'email', 'max:255'],
             'admin_password' => ['required', 'string', 'min:8', 'confirmed'],
-        ]);
+        ], attributes: __('install.attributes'));
 
         $env = $this->connect($data);
 
@@ -52,15 +62,19 @@ class InstallController
             'admin_name' => $data['admin_name'],
             'admin_email' => $data['admin_email'],
             'admin_password' => $data['admin_password'],
+            'locale' => $locales->current(),
         ]);
 
         // .env пишем последним: если запрос прервётся раньше, настройки останутся прежними и установку можно повторить.
         (new EnvWriter(app()->environmentFilePath()))->set($env + [
             'APP_NAME' => $data['site_name'],
             'APP_URL' => $request->getSchemeAndHttpHost().$request->getBasePath(),
+            'APP_LOCALE' => $locales->current(),
             'APP_ENV' => 'production',
             'APP_DEBUG' => false,
             'SESSION_COOKIE' => config('session.cookie'),
+            // Две CMS в разных папках одного домена не должны делить вход в админку.
+            'SESSION_PATH' => $request->getBasePath() ?: '/',
         ]);
 
         Installer::markInstalled();
@@ -113,7 +127,7 @@ class InstallController
             DB::connection($driver)->getPdo();
         } catch (Throwable $e) {
             throw ValidationException::withMessages([
-                'db_database' => 'Не удалось подключиться к базе данных: '.$e->getMessage(),
+                'db_database' => __('install.database_failed', ['error' => $e->getMessage()]),
             ]);
         }
 

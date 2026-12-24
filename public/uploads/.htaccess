@@ -3,3 +3,18 @@
     Require all denied
 </FilesMatch>
 Options -ExecCGI -Indexes
+
+# Документы, в которых может быть скрипт (например, SVG, загруженный до запрета), браузер скачивает, а не открывает.
+# В теге <img> такие картинки по-прежнему видны. Без mod_headers доступ к ним закрыт.
+<FilesMatch "(?i)\.(svgz?|x?html?|xml|xslt?|m?js)$">
+    <IfModule mod_headers.c>
+        Header always set Content-Disposition "attachment"
+        Header always set Content-Security-Policy "default-src 'none'; sandbox"
+    </IfModule>
+    <IfModule !mod_headers.c>
+        Require all denied
+    </IfModule>
+</FilesMatch>
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+</IfModule>

@@ -2,6 +2,7 @@
 
 namespace App\Cms\Modules;
 
+use App\Cms\Locales;
 use InvalidArgumentException;
 
 /**
@@ -9,6 +10,9 @@ use InvalidArgumentException;
  */
 class Module
 {
+    /** @var array<string, array<string, string>> переводы текстов манифеста по языкам */
+    protected array $texts = [];
+
     public function __construct(
         public readonly string $name,
         public readonly string $path,
@@ -20,13 +24,13 @@ class Module
         $file = $path.DIRECTORY_SEPARATOR.'module.json';
 
         if (! is_file($file)) {
-            throw new InvalidArgumentException("Не найден module.json в {$path}");
+            throw new InvalidArgumentException(__('modules.manifest.missing', ['path' => $path]));
         }
 
         $manifest = json_decode((string) file_get_contents($file), true);
 
         if (! is_array($manifest)) {
-            throw new InvalidArgumentException("Некорректный JSON в {$file}");
+            throw new InvalidArgumentException(__('modules.manifest.invalid', ['file' => $file]));
         }
 
         static::validate($manifest, $file);
@@ -38,18 +42,18 @@ class Module
     {
         foreach (['name', 'title', 'version'] as $key) {
             if (empty($manifest[$key]) || ! is_string($manifest[$key])) {
-                throw new InvalidArgumentException("В {$source} не заполнено поле \"{$key}\"");
+                throw new InvalidArgumentException(__('modules.manifest.required', ['file' => $source, 'key' => $key]));
             }
         }
 
         if (! preg_match('/^[a-z][a-z0-9-]*$/', $manifest['name'])) {
-            throw new InvalidArgumentException("Имя модуля \"{$manifest['name']}\" может содержать только латиницу в нижнем регистре, цифры и дефис");
+            throw new InvalidArgumentException(__('modules.manifest.name', ['name' => $manifest['name']]));
         }
     }
 
     public function title(): string
     {
-        return $this->manifest['title'];
+        return $this->translate($this->manifest['title']);
     }
 
     public function version(): string
@@ -59,7 +63,7 @@ class Module
 
     public function description(): string
     {
-        return $this->manifest['description'] ?? '';
+        return $this->translate($this->manifest['description'] ?? '');
     }
 
     /** Ограничение на версию ядра, например "^0.1". */
@@ -77,7 +81,15 @@ class Module
     /** @return array<string, string> ключ права => описание */
     public function permissions(): array
     {
-        return $this->manifest['permissions'] ?? [];
+        return array_map($this->translate(...), $this->manifest['permissions'] ?? []);
+    }
+
+    /** Перевод берётся из lang/{язык}.json модуля. Если его нет, остаётся текст из module.json. */
+    protected function translate(string $text): string
+    {
+        $texts = $this->texts[app()->getLocale()] ??= Locales::manifestTexts($this->path);
+
+        return $texts[$text] ?? $text;
     }
 
     /** Корневое пространство имён PHP-классов модуля, например "Modules\Blog\". */

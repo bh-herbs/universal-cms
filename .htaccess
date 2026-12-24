@@ -4,3 +4,7 @@
     RewriteEngine On
     RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>
+# Без mod_rewrite сайт всё равно не откроется, а файлы CMS остались бы на виду.
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>

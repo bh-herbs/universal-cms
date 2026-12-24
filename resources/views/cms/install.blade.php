@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="{{ $locales->current() }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Установка CMS</title>
+    <title>{{ __('install.title') }}</title>
     <style>
         * { box-sizing: border-box; }
         body { margin: 0; background: #f6f7f9; color: #1f2328; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
@@ -23,18 +23,30 @@
         .errors { background: #ffebe9; border: 1px solid #ff818266; color: #cf222e; border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; }
         button { margin-top: 24px; width: 100%; padding: 12px; border: 0; border-radius: 8px; background: #4f46e5; color: #fff; font: 600 16px system-ui, sans-serif; cursor: pointer; }
         button:disabled { background: #9ca3af; cursor: not-allowed; }
+        .languages { display: flex; gap: 14px; justify-content: flex-end; margin: 0 4px 12px; font-size: 14px; }
+        .languages a { color: #4f46e5; }
         .hint { font-size: 13px; color: #656d76; margin-top: 4px; }
     </style>
 </head>
 <body>
 <div class="wrap">
+    <nav class="languages" aria-label="{{ __('install.language') }}">
+        @foreach ($locales->all() as $code => $title)
+            @if ($code === $locales->current())
+                <strong lang="{{ $code }}">{{ $title }}</strong>
+            @else
+                <a href="{{ route('install.show', ['lang' => $code]) }}" lang="{{ $code }}" hreflang="{{ $code }}">{{ $title }}</a>
+            @endif
+        @endforeach
+    </nav>
+
     @php($ready = ! in_array(false, $requirements, true))
 
     <div class="box">
-        <h1>Установка CMS</h1>
-        <p class="lead">Три шага: проверка хостинга, база данных и администратор.</p>
+        <h1>{{ __('install.title') }}</h1>
+        <p class="lead">{{ __('install.lead') }}</p>
 
-        <h2>1. Проверка хостинга</h2>
+        <h2>{{ __('install.steps.hosting') }}</h2>
         <ul class="req">
             @foreach ($requirements as $name => $passed)
                 <li class="{{ $passed ? 'ok' : 'fail' }}">{{ $passed ? '✓' : '✗' }} {{ $name }}</li>
@@ -48,6 +60,7 @@
 
     <form method="POST" action="{{ route('install.store') }}" class="box">
         @csrf
+        <input type="hidden" name="locale" value="{{ $locales->current() }}">
 
         @if ($errors->any())
             <div class="errors">
@@ -57,45 +70,45 @@
             </div>
         @endif
 
-        <h2>2. База данных</h2>
-        <label for="db_connection">Тип базы</label>
+        <h2>{{ __('install.steps.database') }}</h2>
+        <label for="db_connection">{{ __('install.fields.db_connection') }}</label>
         <select id="db_connection" name="db_connection">
             <option value="mysql" @selected(old('db_connection', 'mysql') === 'mysql')>MySQL</option>
             <option value="mariadb" @selected(old('db_connection') === 'mariadb')>MariaDB</option>
-            <option value="sqlite" @selected(old('db_connection') === 'sqlite')>SQLite (файл, для небольших сайтов и проверки)</option>
+            <option value="sqlite" @selected(old('db_connection') === 'sqlite')>{{ __('install.sqlite') }}</option>
         </select>
 
         <div class="row">
             <div>
-                <label for="db_host">Сервер</label>
+                <label for="db_host">{{ __('install.fields.db_host') }}</label>
                 <input id="db_host" name="db_host" value="{{ old('db_host', 'localhost') }}">
             </div>
             <div>
-                <label for="db_port">Порт</label>
+                <label for="db_port">{{ __('install.fields.db_port') }}</label>
                 <input id="db_port" name="db_port" value="{{ old('db_port', '3306') }}">
             </div>
         </div>
-        <label for="db_database">Имя базы</label>
+        <label for="db_database">{{ __('install.fields.db_database') }}</label>
         <input id="db_database" name="db_database" value="{{ old('db_database') }}">
-        <label for="db_username">Пользователь</label>
+        <label for="db_username">{{ __('install.fields.db_username') }}</label>
         <input id="db_username" name="db_username" value="{{ old('db_username') }}">
-        <label for="db_password">Пароль</label>
+        <label for="db_password">{{ __('install.fields.db_password') }}</label>
         <input id="db_password" name="db_password" type="password">
-        <div class="hint">Эти данные выдаёт хостинг в панели управления (раздел «Базы данных»). Для SQLite поля можно не заполнять.</div>
+        <div class="hint">{{ __('install.database_hint') }}</div>
 
-        <h2 style="margin-top: 28px">3. Сайт и администратор</h2>
-        <label for="site_name">Название сайта</label>
+        <h2 style="margin-top: 28px">{{ __('install.steps.site') }}</h2>
+        <label for="site_name">{{ __('install.fields.site_name') }}</label>
         <input id="site_name" name="site_name" value="{{ old('site_name') }}" required>
-        <label for="admin_name">Ваше имя</label>
+        <label for="admin_name">{{ __('install.fields.admin_name') }}</label>
         <input id="admin_name" name="admin_name" value="{{ old('admin_name') }}" required>
-        <label for="admin_email">Email (логин в админку)</label>
+        <label for="admin_email">{{ __('install.fields.admin_email') }}</label>
         <input id="admin_email" name="admin_email" type="email" value="{{ old('admin_email') }}" required>
-        <label for="admin_password">Пароль (не короче 8 символов)</label>
+        <label for="admin_password">{{ __('install.fields.admin_password') }}</label>
         <input id="admin_password" name="admin_password" type="password" required minlength="8">
-        <label for="admin_password_confirmation">Пароль ещё раз</label>
+        <label for="admin_password_confirmation">{{ __('install.fields.admin_password_confirmation') }}</label>
         <input id="admin_password_confirmation" name="admin_password_confirmation" type="password" required minlength="8">
 
-        <button type="submit" @disabled(! $ready)>{{ $ready ? 'Установить' : 'Сначала исправьте требования выше' }}</button>
+        <button type="submit" @disabled(! $ready)>{{ $ready ? __('install.submit') : __('install.not_ready') }}</button>
     </form>
 </div>
 </body>

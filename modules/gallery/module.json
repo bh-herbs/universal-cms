@@ -1,0 +1,13 @@
+{
+    "name": "gallery",
+    "title": "Gallery",
+    "description": "Photo albums with captions, previews and full-screen viewing.",
+    "version": "1.0.0",
+    "requires": {
+        "cms": "^0.1.2"
+    },
+    "provider": "Modules\\Gallery\\GalleryServiceProvider",
+    "permissions": {
+        "gallery.manage": "Gallery"
+    }
+}

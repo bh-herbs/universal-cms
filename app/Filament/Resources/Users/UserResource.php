@@ -28,20 +28,26 @@ class UserResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Система';
-
-    protected static ?string $modelLabel = 'пользователя';
-
-    protected static ?string $pluralModelLabel = 'Пользователи';
+    protected static string|UnitEnum|null $navigationGroup = 'System';
 
     protected static ?string $recordTitleAttribute = 'name';
+
+    public static function getModelLabel(): string
+    {
+        return __('admin.users.singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('admin.users.plural');
+    }
 
     public static function form(Schema $schema): Schema
     {
         return $schema
             ->components([
                 TextInput::make('name')
-                    ->label('Имя')
+                    ->label(__('admin.users.name'))
                     ->required()
                     ->maxLength(255),
                 TextInput::make('email')
@@ -50,15 +56,15 @@ class UserResource extends Resource
                     ->required()
                     ->unique(ignoreRecord: true),
                 TextInput::make('password')
-                    ->label('Пароль')
+                    ->label(__('admin.users.password'))
                     ->password()
                     ->revealable()
                     ->minLength(8)
                     ->required(fn (string $operation) => $operation === 'create')
                     ->dehydrated(fn (?string $state) => filled($state))
-                    ->helperText(fn (string $operation) => $operation === 'edit' ? 'Оставьте пустым, чтобы не менять' : null),
+                    ->helperText(fn (string $operation) => $operation === 'edit' ? __('admin.users.password_hint') : null),
                 Select::make('roles')
-                    ->label('Роли')
+                    ->label(__('admin.users.roles'))
                     ->relationship('roles', 'label')
                     ->multiple()
                     ->preload(),
@@ -69,10 +75,10 @@ class UserResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')->label('Имя')->searchable()->sortable(),
+                TextColumn::make('name')->label(__('admin.users.name'))->searchable()->sortable(),
                 TextColumn::make('email')->label('Email')->searchable(),
-                TextColumn::make('roles.label')->label('Роли')->badge(),
-                TextColumn::make('created_at')->label('Создан')->dateTime('d.m.Y')->sortable(),
+                TextColumn::make('roles.label')->label(__('admin.users.roles'))->badge(),
+                TextColumn::make('created_at')->label(__('admin.users.created'))->dateTime(__('admin.formats.date'))->sortable(),
             ])
             ->recordActions([
                 EditAction::make(),

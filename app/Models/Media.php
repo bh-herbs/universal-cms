@@ -8,6 +8,14 @@ use Illuminate\Support\Facades\Storage;
 
 class Media extends Model
 {
+    /**
+     * Картинки, которые можно загружать на сайт. SVG здесь нет намеренно: это документ, в котором
+     * может быть скрипт, а файлы из uploads отдаёт сам веб-сервер, минуя CMS.
+     */
+    public const IMAGE_TYPES = [
+        'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif', 'image/bmp', 'image/x-icon', 'image/vnd.microsoft.icon',
+    ];
+
     protected $fillable = ['disk', 'path', 'name', 'mime_type', 'size', 'alt', 'user_id'];
 
     protected static function booted(): void

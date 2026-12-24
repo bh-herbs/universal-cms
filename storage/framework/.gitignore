@@ -4,6 +4,7 @@ down
 events.scanned.php
 lsp-*.php
 maintenance.php
+page-cache
 routes.php
 routes.scanned.php
 schedule-*

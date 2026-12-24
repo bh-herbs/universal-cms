@@ -7,15 +7,60 @@ on:
 
 jobs:
   tests:
+    name: tests (${{ matrix.database }})
     runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - database: sqlite
+            connection: sqlite
+            image: ''            # empty image: the service is not started
+          - database: mysql 8
+            connection: mysql
+            image: mysql:8
+          - database: mariadb 10.6
+            connection: mariadb
+            image: mariadb:10.6
+
+    services:
+      database:
+        image: ${{ matrix.image }}
+        env:
+          MYSQL_DATABASE: cms
+          MYSQL_USER: cms
+          MYSQL_PASSWORD: cms
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -ucms -pcms"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: pdo_sqlite, mbstring, intl, zip, fileinfo
+          extensions: pdo_sqlite, pdo_mysql, mbstring, intl, zip, fileinfo, gd
           coverage: none
       - run: composer install --no-interaction --prefer-dist
       - run: cp .env.example .env && php artisan key:generate
+      - name: Use the database server
+        if: matrix.connection != 'sqlite'
+        run: |
+          {
+            echo "DB_CONNECTION=${{ matrix.connection }}"
+            echo "DB_HOST=127.0.0.1"
+            echo "DB_DATABASE=cms"
+            echo "DB_USERNAME=cms"
+            echo "DB_PASSWORD=cms"
+          } >> "$GITHUB_ENV"
       - run: vendor/bin/pint --test
+        if: matrix.connection == 'sqlite'
+      - name: Install the CMS
+        run: php artisan cms:install --no-interaction --site-name=CI --admin-name=CI --admin-email=ci@example.com --admin-password=ci-password
       - run: php artisan test

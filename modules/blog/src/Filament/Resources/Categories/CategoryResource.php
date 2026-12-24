@@ -7,6 +7,7 @@ use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -16,6 +17,7 @@ use Illuminate\Support\Str;
 use Modules\Blog\Filament\Resources\Categories\Pages\CreateCategory;
 use Modules\Blog\Filament\Resources\Categories\Pages\EditCategory;
 use Modules\Blog\Filament\Resources\Categories\Pages\ListCategories;
+use Modules\Blog\Filament\Resources\Categories\Pages\TranslateCategory;
 use Modules\Blog\Models\Category;
 use UnitEnum;
 
@@ -29,24 +31,33 @@ class CategoryResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTag;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Контент';
+    protected static string|UnitEnum|null $navigationGroup = 'Content';
 
     protected static ?int $navigationSort = 30;
 
-    protected static ?string $modelLabel = 'рубрику';
-
-    protected static ?string $pluralModelLabel = 'Рубрики блога';
-
-    protected static ?string $navigationLabel = 'Рубрики блога';
-
     protected static ?string $recordTitleAttribute = 'name';
+
+    public static function getModelLabel(): string
+    {
+        return __('blog::blog.categories.singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('blog::blog.categories.plural');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('blog::blog.categories.plural');
+    }
 
     public static function form(Schema $schema): Schema
     {
         return $schema
             ->components([
                 TextInput::make('name')
-                    ->label('Название')
+                    ->label(__('blog::blog.categories.name'))
                     ->required()
                     ->maxLength(255)
                     ->live(onBlur: true)
@@ -54,7 +65,7 @@ class CategoryResource extends Resource
                         ? $set('slug', Str::slug((string) $state))
                         : null),
                 TextInput::make('slug')
-                    ->label('Адрес')
+                    ->label(__('blog::blog.categories.slug'))
                     ->prefix('/blog/category/')
                     ->required()
                     ->alphaDash()
@@ -62,13 +73,25 @@ class CategoryResource extends Resource
             ]);
     }
 
+    /** @return array<int, Component> */
+    public static function translationForm(Category $record): array
+    {
+        return [TextInput::make('name')->label(__('blog::blog.categories.name'))->required()->maxLength(255)];
+    }
+
+    /** @return array<int, Component> */
+    public static function translationAside(Category $record): array
+    {
+        return [];
+    }
+
     public static function table(Table $table): Table
     {
         return $table
             ->columns([
-                TextColumn::make('name')->label('Название')->searchable(),
-                TextColumn::make('slug')->label('Адрес'),
-                TextColumn::make('posts_count')->label('Записей')->counts('posts'),
+                TextColumn::make('name')->label(__('blog::blog.categories.name'))->searchable(),
+                TextColumn::make('slug')->label(__('blog::blog.categories.slug')),
+                TextColumn::make('posts_count')->label(__('blog::blog.categories.posts'))->counts('posts'),
             ])
             ->recordActions([
                 EditAction::make(),
@@ -81,6 +104,7 @@ class CategoryResource extends Resource
             'index' => ListCategories::route('/'),
             'create' => CreateCategory::route('/create'),
             'edit' => EditCategory::route('/{record}/edit'),
+            'translate' => TranslateCategory::route('/{record}/translate/{locale}'),
         ];
     }
 }

@@ -1,13 +1,13 @@
 {
     "name": "blog",
-    "title": "Блог",
-    "description": "Новости и статьи с рубриками, RSS-лентой и блоком последних записей на главной.",
-    "version": "1.0.0",
+    "title": "Blog",
+    "description": "News and articles with categories, an RSS feed and a latest posts block on the home page.",
+    "version": "1.1.0",
     "requires": {
         "cms": "^0.1"
     },
     "provider": "Modules\\Blog\\BlogServiceProvider",
     "permissions": {
-        "blog.manage": "Блог"
+        "blog.manage": "Blog"
     }
 }

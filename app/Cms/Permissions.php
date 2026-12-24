@@ -9,14 +9,7 @@ use App\Cms\Modules\ModuleManager;
  */
 class Permissions
 {
-    public const CORE = [
-        'admin.access' => 'Доступ в админку',
-        'users.manage' => 'Пользователи и роли',
-        'modules.manage' => 'Модули и темы',
-        'settings.manage' => 'Настройки сайта',
-        'media.manage' => 'Медиафайлы',
-        'menus.manage' => 'Меню',
-    ];
+    public const CORE = ['admin.access', 'users.manage', 'modules.manage', 'settings.manage', 'media.manage', 'menus.manage', 'cms.update'];
 
     public function __construct(
         protected ModuleManager $modules,
@@ -26,6 +19,12 @@ class Permissions
     /** @return array<string, string> ключ права => описание */
     public function all(): array
     {
-        return $this->hooks->filter('permissions', self::CORE + $this->modules->permissions());
+        $core = [];
+
+        foreach (self::CORE as $permission) {
+            $core[$permission] = __('permissions.'.$permission);
+        }
+
+        return $this->hooks->filter('permissions', $core + $this->modules->permissions());
     }
 }

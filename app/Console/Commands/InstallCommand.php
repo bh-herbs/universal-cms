@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Cms\Install\Installer;
+use App\Cms\Locales;
 use Illuminate\Console\Command;
 
 /**
@@ -10,32 +11,52 @@ use Illuminate\Console\Command;
  */
 class InstallCommand extends Command
 {
-    protected $signature = 'cms:install
-        {--site-name= : название сайта}
-        {--admin-name= : имя администратора}
-        {--admin-email= : email администратора}
-        {--admin-password= : пароль администратора}';
+    public function __construct(Locales $locales)
+    {
+        $this->signature = 'cms:install
+            {--locale= : '.__('install.console.locale', ['locales' => implode(', ', array_keys($locales->all()))]).'}
+            {--site-name= : '.__('install.console.site_name').'}
+            {--admin-name= : '.__('install.console.admin_name').'}
+            {--admin-email= : '.__('install.console.admin_email').'}
+            {--admin-password= : '.__('install.console.admin_password').'}';
+        $this->description = __('install.console.description');
 
-    protected $description = 'Установить CMS: таблицы, администратор, модули по умолчанию';
+        parent::__construct();
+    }
 
-    public function handle(Installer $installer): int
+    public function handle(Installer $installer, Locales $locales): int
     {
         if (Installer::isInstalled()) {
-            $this->warn('CMS уже установлена');
+            $this->warn(__('install.console.already_installed'));
 
             return self::SUCCESS;
         }
 
+        $locale = $this->option('locale') ?: $locales->current();
+
+        if (! $locales->has($locale)) {
+            $this->error(__('install.console.unknown_locale', [
+                'locale' => $locale,
+                'locales' => implode(', ', array_keys($locales->all())),
+            ]));
+
+            return self::FAILURE;
+        }
+
+        // Вопросы и ответы дальше — на выбранном языке.
+        $locales->use($locale);
+
         $user = $installer->install([
-            'site_name' => $this->option('site-name') ?: $this->ask('Название сайта', 'Мой сайт'),
-            'admin_name' => $this->option('admin-name') ?: $this->ask('Имя администратора', 'Администратор'),
-            'admin_email' => $this->option('admin-email') ?: $this->ask('Email администратора'),
-            'admin_password' => $this->option('admin-password') ?: $this->secret('Пароль администратора'),
+            'locale' => $locale,
+            'site_name' => $this->option('site-name') ?: $this->ask(__('install.console.ask_site_name'), __('install.console.default_site_name')),
+            'admin_name' => $this->option('admin-name') ?: $this->ask(__('install.console.ask_admin_name'), __('install.starter.admin')),
+            'admin_email' => $this->option('admin-email') ?: $this->ask(__('install.console.ask_admin_email')),
+            'admin_password' => $this->option('admin-password') ?: $this->secret(__('install.console.ask_admin_password')),
         ]);
 
         Installer::markInstalled();
 
-        $this->info("Готово. Войдите в админку /admin как {$user->email}");
+        $this->info(__('install.console.done', ['email' => $user->email]));
 
         return self::SUCCESS;
     }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Cms\Content\Translatable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -9,7 +10,14 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Menu extends Model
 {
+    use Translatable;
+
     protected $fillable = ['name', 'location', 'items'];
+
+    public function translatable(): array
+    {
+        return ['items'];
+    }
 
     protected function casts(): array
     {
